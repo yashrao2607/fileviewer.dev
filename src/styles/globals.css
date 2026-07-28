@@ -1,0 +1,449 @@
+@import 'tailwindcss';
+
+/* Tailwind v4 needs an explicit signal that `.dark` is a variant selector,
+   because the theme class is applied to <html> by our own bootstrap script. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   Design tokens — primitive layer
+   Values that never change between themes.
+   ------------------------------------------------------------------------ */
+:root {
+  /* Typography */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Spacing (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Border radius */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+  --transition-slow: 350ms ease;
+
+  /* Chrome dimensions — shared by layout CSS and JS measurements */
+  --topbar-height: 2.75rem;
+  --statusbar-height: 1.75rem;
+  --tabbar-height: 2.25rem;
+
+  /* Z-index layers */
+  --z-sidebar: 10;
+  --z-topbar: 20;
+  --z-drag-overlay: 40;
+  --z-palette: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+  --z-tooltip: 80;
+
+  /* Format accents — distinct in hue *and* lightness for colourblind safety */
+  --format-json: #f7b955;
+  --format-yaml: #a78bfa;
+  --format-xml: #f472b6;
+  --format-csv: #34d399;
+  --format-markdown: #60a5fa;
+}
+
+/* ---------------------------------------------------------------------------
+   Dark theme (default)
+   ------------------------------------------------------------------------ */
+.dark {
+  --bg-deepest: #0d0d0f;
+  --bg-surface: #1a1a1e;
+  --bg-elevated: #26262b;
+  --bg-hover: #2e2e35;
+  --bg-active: #36363d;
+
+  --border-subtle: #2e2e35;
+  --border-prominent: #3e3e46;
+  --border-accent: #6c5ce7;
+
+  --text-primary: #e8e8ed;
+  --text-secondary: #a1a1ac;
+  --text-tertiary: #7a7a86;
+  --text-inverse: #0d0d0f;
+  --text-link: #a99bff;
+
+  --accent-primary: #6c5ce7;
+  --accent-hover: #7c6cf7;
+  --accent-muted: #2a2540;
+  --accent-foreground: #ffffff;
+
+  --success: #34d399;
+  --warning: #fbbf24;
+  --error: #f87171;
+  --info: #60a5fa;
+
+  /* Syntax highlighting — mirrored by the Monaco theme */
+  --syntax-string: #a3e635;
+  --syntax-number: #22d3ee;
+  --syntax-boolean: #fb923c;
+  --syntax-null: #9ca3af;
+  --syntax-key: #818cf8;
+  --syntax-comment: #8b8b96;
+  --syntax-anchor: #c084fc;
+  --syntax-tag: #f472b6;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 4px 8px -2px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 12px 24px -6px rgb(0 0 0 / 0.5);
+  --shadow-xl: 0 24px 48px -12px rgb(0 0 0 / 0.6);
+
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------------------
+   Light theme
+   ------------------------------------------------------------------------ */
+.light {
+  --bg-deepest: #f5f5f7;
+  --bg-surface: #ffffff;
+  --bg-elevated: #fafafa;
+  --bg-hover: #f0f0f2;
+  --bg-active: #e8e8ec;
+
+  --border-subtle: #e5e5e7;
+  --border-prominent: #d4d4d8;
+  --border-accent: #6c5ce7;
+
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-tertiary: #71717a;
+  --text-inverse: #ffffff;
+  --text-link: #5b4ddb;
+
+  --accent-primary: #5b4ddb;
+  --accent-hover: #4c3fc4;
+  --accent-muted: #eeeaff;
+  --accent-foreground: #ffffff;
+
+  --success: #047857;
+  --warning: #b45309;
+  --error: #dc2626;
+  --info: #1d4ed8;
+
+  --syntax-string: #3f7a0e;
+  --syntax-number: #0e7490;
+  --syntax-boolean: #b45309;
+  --syntax-null: #6b7280;
+  --syntax-key: #4338ca;
+  --syntax-comment: #6b7280;
+  --syntax-anchor: #7e22ce;
+  --syntax-tag: #be185d;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.12);
+
+  --format-json: #b45309;
+  --format-yaml: #6d28d9;
+  --format-xml: #be185d;
+  --format-csv: #047857;
+  --format-markdown: #1d4ed8;
+
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------------------
+   Tailwind theme bridge
+   Maps the runtime CSS variables above onto Tailwind utilities, so
+   `bg-surface`, `text-primary`, `border-subtle` etc. follow the active theme
+   without any JS.
+   ------------------------------------------------------------------------ */
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --color-deepest: var(--bg-deepest);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-hover: var(--bg-hover);
+  --color-active: var(--bg-active);
+
+  --color-subtle: var(--border-subtle);
+  --color-prominent: var(--border-prominent);
+
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-tertiary: var(--text-tertiary);
+  --color-inverse: var(--text-inverse);
+  --color-link: var(--text-link);
+
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-muted: var(--accent-muted);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+
+  --color-format-json: var(--format-json);
+  --color-format-yaml: var(--format-yaml);
+  --color-format-xml: var(--format-xml);
+  --color-format-csv: var(--format-csv);
+  --color-format-markdown: var(--format-markdown);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+}
+
+/* ---------------------------------------------------------------------------
+   Base layer
+   ------------------------------------------------------------------------ */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-deepest);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+  }
+
+  /* Theme cross-fade, suppressed until the app mounts (see theme-bootstrap.js) */
+  html:not([data-theme-booting]) body {
+    transition:
+      background-color var(--transition-normal),
+      color var(--transition-normal);
+  }
+
+  /* Single, high-contrast focus treatment everywhere (WCAG 2.4.7 / 2.4.11) */
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* Only remove the default ring where :focus-visible is supported */
+  @supports selector(:focus-visible) {
+    :focus:not(:focus-visible) {
+      outline: none;
+    }
+  }
+
+  ::selection {
+    background-color: var(--accent-muted);
+    color: var(--text-primary);
+  }
+
+  /* Scrollbars styled to match the surface, without hiding them */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-prominent) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--border-prominent);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-tertiary);
+  }
+
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Component utilities
+   ------------------------------------------------------------------------ */
+@layer components {
+  /* Skip link — visible only when focused */
+  .skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: var(--z-tooltip);
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--radius-md);
+    background-color: var(--accent-primary);
+    color: var(--accent-foreground);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    transform: translateY(-200%);
+    transition: transform var(--transition-fast);
+  }
+
+  .skip-link:focus-visible {
+    transform: translateY(0);
+  }
+
+  /* Reserve editor space so Monaco's async mount does not shift layout (CLS) */
+  .editor-container {
+    min-height: 240px;
+  }
+
+  /*
+    Glyph-margin diagnostic icons.
+
+    Squiggles, hovers and overview-ruler ticks all come from Monaco markers;
+    the gutter icon is the one affordance markers do not provide, so it is a
+    decoration. Drawn with CSS rather than an image so it follows the theme.
+  */
+  .fileview-glyph {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .fileview-glyph::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    transform: translate(-50%, -50%);
+  }
+
+  .fileview-glyph-error::after {
+    background-color: var(--error);
+  }
+
+  .fileview-glyph-warning::after {
+    background-color: var(--warning);
+  }
+
+  .fileview-glyph-info::after {
+    background-color: var(--info);
+  }
+
+  /* Monaco paints its own squiggles; keep them legible on our surfaces. */
+  .fileview-monaco .squiggly-error {
+    background: none;
+  }
+
+  /* Offscreen tab panels skip paint entirely */
+  .tab-panel:not([data-active='true']) {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 500px;
+  }
+
+  /* Opt-in GPU promotion for continuously animated regions */
+  .accelerated {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+
+  /* Every interactive target meets the 44x44 CSS-px minimum (WCAG 2.5.8)
+     without inflating the visual chrome. */
+  .touch-target::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Container queries — panels respond to their own width, not the viewport
+   ------------------------------------------------------------------------ */
+@container sidebar (max-width: 200px) {
+  .sidebar-item-label {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion
+   Honoured both via the OS setting and the in-app override, which sets
+   data-reduced-motion on <html>.
+   ------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-reduced-motion='true'] *,
+html[data-reduced-motion='true'] *::before,
+html[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Forced colours (Windows High Contrast)
+   ------------------------------------------------------------------------ */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid CanvasText;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Print — the code view should be readable on paper
+   ------------------------------------------------------------------------ */
+@media print {
+  body {
+    overflow: visible;
+    background: #fff;
+    color: #000;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

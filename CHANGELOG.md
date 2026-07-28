@@ -1,0 +1,241 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added — Phase 5: Polish & Production
+
+**Performance**
+
+- Message-routed Web Worker pool with priority queuing, cancellation through `AbortSignal`,
+  per-kind timeouts and idle termination — responses are dispatched by task id, because
+  reassigning `onmessage` per task silently drops results the moment two tasks overlap
+- Dedicated `parse`, `convert`, `diff` and `graph-layout` workers, used once the input is
+  large enough for the round trip to pay for itself, falling back to the main thread
+  whenever a worker is unavailable or fails
+- Performance budgets with measurement and violation reporting
+- Adjacent views prefetched during idle time; the initial payload is now ~70 KB gzipped
+
+**Offline and installability**
+
+- Hand-written service worker generated at build time with the real hashed asset manifest:
+  a precached shell, stale-while-revalidate fonts, and an SPA navigation fallback
+- Update prompt that waits for the new worker to take control before reloading
+- Offline banner, and an install prompt captured from `beforeinstallprompt`
+
+**Theming**
+
+- Theming engine writing ~30 CSS custom properties, so one theme reaches the chrome,
+  syntax, graph, diff, charts and Mermaid diagrams alike
+- Seven built-in themes, a live theme editor, WCAG contrast warnings, file import/export
+  and shareable links
+- Monaco receives custom themes through a registered callback rather than an import, so
+  the theming layer never pulls the editor into the app shell
+
+**Mobile**
+
+- Bottom navigation with file, view and settings sheets; the status bar gives way to it
+- Touch gestures: swipe to change view, pinch to zoom the graph, long press for a menu
+- Adaptive overscan, canvas resolution and Monaco features by breakpoint
+
+**Analytics, embedding and tiers**
+
+- Local-only usage counting in IndexedDB, off by default, with a dashboard and a real
+  clear button — formats and interactions only, never filenames or contents
+- Embeddable widget: one script tag, a sandboxed cross-origin iframe, `postMessage` for
+  content and theme, optional auto-resize
+- Free/Pro/Team tiers with locally parsed licence keys; every viewing, validating and
+  exporting capability stays in the free tier
+
+### Added — Visualisation
+
+- **Mermaid diagrams** in the Markdown preview, rendered client-side with
+  `securityLevel: 'strict'`, themed from the app's own CSS variables, downloadable as SVG,
+  and reporting a syntax error inline without breaking the rest of the document
+- **Chart view** for any list of records: bar, line, area, scatter and pie, with the axis
+  and series chosen automatically, even sampling above 500 rows so the shape survives, and
+  per-column statistics
+
+### Added — Phase 4: Advanced & Cross-Format Features
+
+- **Graph view** — canvas node-link diagram with Barnes-Hut force layout plus tree, radial
+  and circular alternatives; true cycle detection, bounded walks, subgraph focus, a node
+  inspector and PNG export
+- **Cross-format conversion** — every format pair through a JSON intermediate
+  representation, with a loss report that downgrades "lossless" to "lossy" when the actual
+  data hit a limitation
+- **Diff view** — Monaco split view, a virtualised unified view with word-level
+  highlighting, and a structural view that ignores reformatting entirely; unified patch
+  export
+- **Schema view** — JSON Schema validation with errors as editor markers, auto-generation,
+  and a local schema library with LRU eviction
+- **Query view** — visual JSONPath builder with filters, sorting and projections, a live
+  expression explorer, saved queries, CSV/JSON export and shareable links
+
+### Added — Phase 3: Structured Views
+
+- Virtualised tree view with lazy flattening, keyboard navigation and path copying in four
+  notations
+- Data table with inferred column types, sorting, filtering, resizing and selection
+- Markdown preview with GFM, maths, syntax highlighting, a table of contents and a strict
+  sanitiser
+- View switcher, split view, and cross-view search
+
+### Fixed
+
+- **JSON Schema drafts** — Ajv's default build is draft-07 only, so the app's own
+  auto-generated 2020-12 schemas failed to compile with "no schema with key or ref". The
+  Ajv build is now selected from the schema's `$schema`, and draft-06 gets its
+  meta-schema. This affected both the schema view and the inline validator.
+- **Nord and Solarized Light** shipped accent colours carrying their own button text at
+  3.5:1 and 3.7:1, below the WCAG minimum. Both were darkened, and a test now asserts every
+  built-in theme passes its own contrast check.
+- The unified diff dropped the lines after the final hunk with no indication that anything
+  had been skipped.
+- The split-view toggle appeared on phones, where split view cannot work.
+- The command-palette trigger wrapped onto two lines on a narrow screen, and the editor
+  toolbar overflowed off-screen instead of scrolling.
+- The Markdown table of contents opened by default on phones, taking half the width away
+  from the document it describes.
+- Font CSS was render-blocking, so first paint waited on a third-party server; it is now
+  preloaded and promoted to a stylesheet once it arrives.
+
+### Added — Phase 2: Code Editor & Syntax Validation
+
+**Monaco integration**
+
+- Option builder driven by user settings and a file-size quality profile, so a preference
+  can never make a large file expensive
+- Three quality tiers (full / reduced / minimal) chosen by byte size *and* line count;
+  the minimal tier drops to plaintext and turns validation off
+- One model per tab, keyed by a URI encoding the tab and format, disposed when the tab
+  closes — undo history, folding and scroll position survive tab switches
+- Indentation pushed through model options, which `editor.updateOptions` silently ignores
+
+**Syntax highlighting**
+
+- Format-specific token rules for JSON, YAML (anchors and aliases in italic purple), XML,
+  Markdown and CSV, in both themes
+- A CSV language registered from scratch — Monaco ships none — with a header row
+  tokenized apart from the data and unterminated quotes flagged
+- Per-format language configuration: YAML and Markdown fold by indentation, XML indents on
+  an unclosed tag, Markdown does not auto-close emphasis markers
+- Six-level bracket pair colourisation
+
+**Inline validation**
+
+- Diagnostics rendered as Monaco markers (squiggle, hover, overview ruler, `F8`) plus a
+  clickable gutter glyph
+- Scope-aware duplicate JSON key detection — sibling objects may legally reuse a key
+- YAML mixed-indentation, tab-indentation and dangling-alias checks
+- XML tag balance and single-root checks that skip comments, CDATA and processing
+  instructions
+- CSV column-count checks that respect quoted fields spanning newlines
+- Optional JSON Schema validation via Ajv, loaded on demand
+- A Problems panel with severity filters, keyboard navigation and click-to-jump
+
+**Editor controls**
+
+- Toolbar with undo/redo state, format, validate, read-only toggle, revert, copy and an
+  overflow menu for repair, minify, copy-formatted, download and code generation
+- Read-only banner explaining the mode with a one-click way out
+- Format, minify and repair applied through the editor's undo stack
+- Auto-repair that reports what it changed
+
+**Format utilities**
+
+- One structural inference pass feeding JSON Schema, TypeScript, Go, Rust and Python
+  generators; nested objects are hoisted into named declarations
+- JSONPath evaluation with safe filter expressions
+- Markdown outline, statistics and table extraction to CSV/JSON
+- Documented lossless/lossy conversion matrix for every format pair
+
+### Fixed
+
+- Papa Parse's advisory "could not auto-detect delimiter" notice was treated as a hard
+  error, which silently suppressed every semantic CSV check on files whose dialect could
+  not be sniffed
+- `automaticLayout: false` left the editor at zero height inside a flex column, rendering
+  only the first line
+- Diagnostics were applied in an effect that ran before Monaco mounted, so the first file
+  opened never received markers
+- Auto-repair was bound to `Ctrl+Shift+R`, the browser's hard-reload shortcut; shortcut
+  matching now uses the physical key code, so Alt-based bindings work on macOS and on
+  non-QWERTY layouts
+
+## [0.1.0] — Phase 1: Foundation & Core Shell
+
+### Added
+
+**Project foundation**
+
+- Vite 8 + React 19 + TypeScript (strict) scaffold with path aliases and project references
+- Tailwind CSS v4 with a CSS-first token architecture
+- Biome for linting and formatting, replacing an ESLint + Prettier pair
+- Vitest (jsdom) and Playwright test harnesses with CI-enforced coverage thresholds
+
+**Design system**
+
+- Dark and light themes built on runtime CSS variables, mapped to Tailwind utilities
+- Flash-free theme bootstrap that resolves the stored theme before first paint
+- Monaco editor themes mirroring the app palette
+- Reduced-motion support via the OS preference plus an in-app override
+- Focus-visible treatment, skip link, forced-colours and print styles
+
+**Application shell**
+
+- Top bar with command-palette trigger, theme menu and settings
+- Resizable, collapsible sidebar implementing the ARIA separator pattern
+- Tab bar with roving-tabindex keyboard navigation, middle-click close and dirty markers
+- Status bar reporting format, size, encoding, line count, cursor, selection and validation
+- Animated empty state with samples, format badges and the privacy statement
+- Error boundaries isolating the top bar, sidebar, tabs, editor, palette and dialogs
+
+**File loading**
+
+- Window-wide drag & drop with correct enter/leave counting and stuck-state recovery
+- File picker, paste dialog, and `?url=` / `#/file/` deep links
+- Encoding detection (BOM → strict UTF-8 → Latin-1) with a binary-content guard
+- Chunked streaming reader for files at or above 100 MB
+- Format detection combining extension and content analysis, reporting conflicts
+- Parsers for JSON, YAML, XML, CSV and Markdown with line/column diagnostics
+- JSON auto-repair for preview, explicitly labelled as repaired
+- Configurable size limit with an actionable over-limit message
+
+**Editor**
+
+- Monaco integration with bundled (not CDN) workers and per-tab models
+- Format, validate, copy, download, revert and read-only toggle
+- View switcher showing the full roadmap with later-phase views disabled
+
+**Command palette**
+
+- `⌘K` palette over open files and ~30 actions
+- Fuzzy search with exact/prefix promotion and match highlighting
+- Full ARIA combobox/listbox semantics and keyboard navigation
+
+**Keyboard**
+
+- Central shortcut registry with platform-aware `mod` resolution
+- Scoped bindings that do not steal keystrokes from the editor
+- Self-documenting shortcuts dialog generated from the registry
+
+**Production infrastructure**
+
+- GitHub Actions: lint, type-check, test, build with bundle report, E2E, dependency audit
+- Deploy workflow and Dependabot grouping
+- Issue and pull-request templates
+- CSP with no third-party script origins, delivered as both a `<meta>` baseline and a
+  real header via `vercel.json`; extension, binary and URL allow-list guards
+- Security headers: HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy,
+  Permissions-Policy, COOP/CORP, plus immutable caching for hashed assets
+- Build-time removal of Monaco's unused TypeScript/CSS/HTML language services, which
+  would otherwise emit ~8.7 MB of worker assets that can never be fetched
+- Lazily loaded error monitoring with recursive scrubbing of file content
+- i18n framework initialised with an English locale, namespaced by feature area
+
+[Unreleased]: https://github.com/fileview/fileview.dev/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/fileview/fileview.dev/releases/tag/v0.1.0

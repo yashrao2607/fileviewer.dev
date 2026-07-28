@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0d0d0f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+
+    <title>fileview.dev — JSON, YAML, XML, CSV &amp; Markdown viewer</title>
+    <meta
+      name="description"
+      content="A fast, privacy-first file viewer for JSON, YAML, XML, CSV and Markdown. Everything runs in your browser — your files never leave your device."
+    />
+    <link rel="canonical" href="https://fileview.dev/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fileview.dev/" />
+    <meta property="og:title" content="fileview.dev — one viewer for every data file" />
+    <meta
+      property="og:description"
+      content="JSON, YAML, XML, CSV and Markdown in one keyboard-first viewer. 100% client-side."
+    />
+    <meta property="og:image" content="https://fileview.dev/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!--
+      Content Security Policy — baseline, so the policy applies even when the app is
+      served by a host that strips headers (a local `vite preview`, a file drop, a
+      static mirror). `vercel.json` sends the same policy as a real header plus the
+      directives a <meta> element cannot carry: frame-ancestors and report-uri.
+
+      - 'unsafe-eval' is required by Monaco for its ESM module and worker bootstrap.
+        It is scoped to 'self' only: no third-party script origin is allowed, so there
+        is no CDN surface to hijack.
+      - No 'unsafe-inline' in script-src: every script here is an external same-origin
+        file and there are no inline event handlers.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.gstatic.com https://raw.githubusercontent.com https://gist.githubusercontent.com https://*.ingest.sentry.io; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+    <!-- Fonts: preconnect for parallel download, font-display: swap avoids FOIT -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!--
+      Fonts are preloaded, not linked as a stylesheet: a render-blocking request
+      to another origin means first paint waits on someone else's server, and an
+      app that promises to work offline must not. `theme-bootstrap.js` promotes
+      this to a real stylesheet once it arrives; `font-display: swap` in the
+      Google CSS means text is readable in the fallback face until then.
+    -->
+    <link
+      rel="preload"
+      as="style"
+      data-font-stylesheet
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      />
+    </noscript>
+
+    <!--
+      Theme bootstrap. A blocking same-origin classic script so the resolved theme
+      class is on <html> before first paint (no light/dark flash). Kept out of the
+      bundle deliberately: it must not wait for module evaluation.
+    -->
+    <script src="/theme-bootstrap.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div style="padding: 2rem; font-family: system-ui, sans-serif">
+        <h1>JavaScript is required</h1>
+        <p>
+          fileview.dev parses and renders your files entirely in your browser, which requires
+          JavaScript. No file content is ever uploaded to a server.
+        </p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

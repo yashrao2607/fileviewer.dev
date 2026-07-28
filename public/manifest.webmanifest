@@ -1,0 +1,20 @@
+{
+  "name": "fileview.dev — JSON, YAML, XML, CSV & Markdown viewer",
+  "short_name": "fileview",
+  "description": "A privacy-first, client-side viewer for JSON, YAML, XML, CSV and Markdown files.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d0d0f",
+  "theme_color": "#0d0d0f",
+  "orientation": "any",
+  "categories": ["developer", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

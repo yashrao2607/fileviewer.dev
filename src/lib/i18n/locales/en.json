@@ -1,0 +1,73 @@
+{
+  "common": {
+    "open": "Open",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "download": "Download",
+    "copy": "Copy",
+    "search": "Search",
+    "settings": "Settings",
+    "done": "Done",
+    "reset": "Reset",
+    "loading": "Loading…",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "errors_one": "{{count}} error",
+    "errors_other": "{{count}} errors",
+    "warnings_one": "{{count}} warning",
+    "warnings_other": "{{count}} warnings"
+  },
+  "empty": {
+    "title": "Drop a file to get started",
+    "subtitle": "or press {{shortcut}} for everything else",
+    "browse": "Browse files",
+    "paste": "Paste",
+    "fromUrl": "From URL",
+    "trySample": "Or try a sample",
+    "privacy": "Your files never leave your device — everything runs in this browser tab."
+  },
+  "palette": {
+    "placeholder": "Search files and actions…",
+    "noResults": "No results for “{{query}}”",
+    "navigate": "Navigate",
+    "select": "Select",
+    "close": "Close"
+  },
+  "editor": {
+    "format": "Format document",
+    "validate": "Validate",
+    "readOnly": "Read-only",
+    "enableEditing": "Enable editing",
+    "revert": "Revert changes",
+    "valid": "Valid",
+    "cursor": "Ln {{line}}, Col {{column}}"
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Preferences are stored in this browser only.",
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeDark": "Dark",
+    "themeLight": "Light",
+    "reduceMotion": "Reduce motion",
+    "fontSize": "Font size",
+    "lineHeight": "Line height",
+    "indentSize": "Indent size",
+    "wordWrap": "Word wrap",
+    "lineNumbers": "Line numbers",
+    "minimap": "Minimap",
+    "maxFileSize": "Maximum file size",
+    "autoDetect": "Auto-detect format"
+  },
+  "errors": {
+    "tooLarge": "{{name}} is too large ({{size}}).",
+    "unsupported": "No supported files in that drop.",
+    "readFailed": "Could not read the file. It may be locked by another application.",
+    "binary": "This looks like a binary file, not text.",
+    "urlBlocked": "{{host}} is not on the allow-list.",
+    "urlTimeout": "Request timed out.",
+    "urlNetwork": "Could not reach that URL. It may be offline or blocked by CORS."
+  }
+}

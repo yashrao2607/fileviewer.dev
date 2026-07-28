@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="robots" content="noindex" />
+    <title>fileview.dev viewer</title>
+
+    <!--
+      The embed is framed by third-party pages, so its policy differs from the
+      app's in exactly one way: `frame-ancestors *`. Everything else is the same
+      — no third-party script origin, no inline script.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.gstatic.com https://raw.githubusercontent.com https://gist.githubusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:"
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Preloaded, not render-blocking: an embed must never delay its host. -->
+    <link
+      rel="preload"
+      as="style"
+      data-font-stylesheet
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+  </head>
+  <body>
+    <div id="root" style="height: 100vh"></div>
+    <noscript>This viewer needs JavaScript. Everything runs in your browser.</noscript>
+    <script src="/theme-bootstrap.js"></script>
+    <script type="module" src="/src/embed/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,113 @@
+import { setAnalysisContext } from '@/lib/analysis/analysisContext';
+import { reconcileModels } from '@/lib/editor/modelManager';
+import { onSchemaEngineReady } from '@/lib/validators/json';
+import { useEditorStore } from './editorStore';
+import { useFileStore } from './fileStore';
+import { useSettingsStore } from './settingsStore';
+import { useViewStore } from './viewStore';
+
+/**
+ * Cross-store coordination.
+ *
+ * Stores never import each other; they react through subscriptions registered
+ * here. That keeps the dependency graph acyclic and makes every cross-cutting
+ * rule visible in one file.
+ *
+ * Returns a teardown function so tests (and HMR) can unregister cleanly.
+ */
+export function initStoreCoordination(): () => void {
+  const unsubscribers: Array<() => void> = [];
+
+  // Switching tabs resets the cursor readout — a stale Ln/Col is misleading.
+  unsubscribers.push(
+    useFileStore.subscribe(
+      (state) => state.activeTabId,
+      () => {
+        useEditorStore.getState().setCursorPosition({ line: 1, column: 1 });
+        useEditorStore.getState().setSelection({ characters: 0, lines: 0 });
+      },
+    ),
+  );
+
+  // Closing a tab must not leave its view state behind: ids are unique, so a
+  // stale entry is never reused, it just accumulates.
+  unsubscribers.push(
+    useFileStore.subscribe(
+      (state) => state.tabs,
+      (tabs, previous) => {
+        const live = new Set(tabs.map((tab) => tab.id));
+        for (const tab of previous) {
+          if (!live.has(tab.id)) useViewStore.getState().clearTabState(tab.id);
+        }
+      },
+    ),
+  );
+
+  // Editor-affecting settings are pushed straight to the live Monaco instance;
+  // remounting it on every preference change would lose scroll and selection.
+  unsubscribers.push(
+    useSettingsStore.subscribe(
+      (state) => ({
+        fontSize: state.fontSize,
+        lineHeight: state.lineHeight,
+        wordWrap: state.wordWrap,
+        tabSize: state.tabSize,
+        minimap: state.minimap,
+        lineNumbers: state.lineNumbers,
+      }),
+      (options) => {
+        useEditorStore.getState().editorRef?.updateOptions({
+          fontSize: options.fontSize,
+          lineHeight: Math.round(options.fontSize * options.lineHeight),
+          wordWrap: options.wordWrap ? 'on' : 'off',
+          tabSize: options.tabSize,
+          minimap: { enabled: options.minimap },
+          lineNumbers: options.lineNumbers ? 'on' : 'off',
+        });
+      },
+      {
+        equalityFn: (a, b) =>
+          a.fontSize === b.fontSize &&
+          a.lineHeight === b.lineHeight &&
+          a.wordWrap === b.wordWrap &&
+          a.tabSize === b.tabSize &&
+          a.minimap === b.minimap &&
+          a.lineNumbers === b.lineNumbers,
+      },
+    ),
+  );
+
+  // Closing a tab must dispose its Monaco model. Driven from the store because
+  // a tab can be closed from the palette or a shortcut while its editor is not
+  // even mounted.
+  unsubscribers.push(
+    useFileStore.subscribe(
+      (state) => state.tabs,
+      (tabs) => reconcileModels(tabs.map((tab) => tab.id)),
+    ),
+  );
+
+  // The JSON Schema is an input to validation, but `fileStore` must not import
+  // `settingsStore`. Mirroring it into the analysis context keeps the stores
+  // independent while re-validating everything the moment the schema changes.
+  setAnalysisContext({ jsonSchema: useSettingsStore.getState().jsonSchema });
+  unsubscribers.push(
+    useSettingsStore.subscribe(
+      (state) => state.jsonSchema,
+      (jsonSchema) => {
+        setAnalysisContext({ jsonSchema });
+        useFileStore.getState().reanalyzeAll();
+      },
+    ),
+  );
+
+  // The schema engine is fetched on demand; re-analyse once it arrives so the
+  // schema errors appear without the user touching anything.
+  onSchemaEngineReady(() => useFileStore.getState().reanalyzeAll());
+  unsubscribers.push(() => onSchemaEngineReady(null));
+
+  return () => {
+    for (const unsubscribe of unsubscribers) unsubscribe();
+    unsubscribers.length = 0;
+  };
+}
