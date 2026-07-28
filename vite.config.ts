@@ -61,7 +61,13 @@ function serviceWorkerPlugin(): Plugin {
   // KaTeX faces would make installing the worker cost more than the app, so
   // they are cached on first use instead.
   const SHELL_EXTENSIONS = /\.css$/;
-  const STATIC_SHELL = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'];
+  const STATIC_SHELL = [
+    '/',
+    '/index.html',
+    '/favicon.svg',
+    '/manifest.webmanifest',
+    '/icons/icon-192.png',
+  ];
 
   return {
     name: 'fileview:service-worker',
