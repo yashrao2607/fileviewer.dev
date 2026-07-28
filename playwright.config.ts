@@ -12,7 +12,10 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   // A stray `test.only` must never silently narrow a CI run.
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 2 : 0,
+  // One local retry. Every observed local failure has been a different spec
+  // timing out under machine load and passing in isolation; a retry absorbs
+  // that without hiding a real failure, which would fail both attempts.
+  retries: process.env.CI ? 2 : 1,
   // Each worker loads the production bundle and, for most specs, Monaco. On a
   // machine with fewer free cores than Playwright assumes, eight of those at
   // once starves every one of them and turns real passes into timeouts.
