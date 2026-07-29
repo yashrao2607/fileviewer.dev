@@ -3,6 +3,7 @@ import { useCrossViewSearch } from '@/hooks/useCrossViewSearch';
 import { useCustomTheme } from '@/hooks/useCustomTheme';
 import { useFileLoader } from '@/hooks/useFileLoader';
 import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts';
+import { useLandingIntent } from '@/hooks/useLandingIntent';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useUrlFileParam } from '@/hooks/useUrlFileParam';
 import { FILE_INPUT_ACCEPT, SETTINGS_BOUNDS } from '@/lib/constants';
@@ -101,6 +102,10 @@ export function AppShell() {
 
   useGlobalShortcuts({ onBrowse: openFilePicker });
   useUrlFileParam(loader);
+
+  // A visitor arriving from a landing page has already said which format and
+  // which view they want; carry that through rather than making them repeat it.
+  useLandingIntent(loader);
   // Mounted once: every view reads the shared result list rather than
   // running its own search.
   useCrossViewSearch();

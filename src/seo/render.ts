@@ -1,0 +1,271 @@
+import {
+  articleSchema,
+  breadcrumbSchema,
+  faqSchema,
+  howToSchema,
+  type JsonLd,
+  organizationSchema,
+  serialiseJsonLd,
+  softwareApplicationSchema,
+  webSiteSchema,
+} from './schema';
+import { absoluteUrl, buildDate, DEFAULT_MAX_FILE_SIZE_MB, SITE_NAME, SITE_ORIGIN } from './site';
+import { PAGE_STYLES } from './styles';
+import type { Block, SeoPage } from './types';
+
+/** Escape text for HTML body content. */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Escape for an attribute value.
+ *
+ * Same as the body escape — quotes and angle brackets are what matter in both
+ * places — but named separately so a future change to one cannot silently
+ * weaken the other.
+ */
+function escapeAttribute(value: string): string {
+  return escapeHtml(value);
+}
+
+/** Turn `*emphasis*` and `` `code` `` into markup, escaping everything else. */
+function inline(text: string): string {
+  return escapeHtml(text)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+}
+
+function renderBlock(block: Block): string {
+  switch (block.kind) {
+    case 'lead':
+      return `<p class="lead">${inline(block.text)}</p>`;
+
+    case 'heading': {
+      const id = block.id ? ` id="${escapeAttribute(block.id)}"` : '';
+      return `<h2${id}>${escapeHtml(block.text)}</h2>`;
+    }
+
+    case 'paragraph':
+      return `<p>${inline(block.text)}</p>`;
+
+    case 'list':
+      return `<ul>${block.items.map((item) => `<li>${inline(item)}</li>`).join('')}</ul>`;
+
+    case 'steps':
+      return `<dl class="steps">${block.items
+        .map((item) => `<dt>${escapeHtml(item.name)}</dt><dd>${inline(item.text)}</dd>`)
+        .join('')}</dl>`;
+
+    case 'table': {
+      const caption = block.caption ? `<caption>${escapeHtml(block.caption)}</caption>` : '';
+      const head = block.head.map((cell) => `<th scope="col">${escapeHtml(cell)}</th>`).join('');
+      const rows = block.rows
+        .map((row) => `<tr>${row.map((cell) => `<td>${inline(cell)}</td>`).join('')}</tr>`)
+        .join('');
+      // The wrapper scrolls so a wide table never forces the page sideways.
+      return `<div class="table-wrap"><table>${caption}<thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+
+    case 'code': {
+      const caption = block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : '';
+      return `<figure class="code"><pre><code class="language-${escapeAttribute(
+        block.language,
+      )}">${escapeHtml(block.code)}</code></pre>${caption}</figure>`;
+    }
+
+    case 'note':
+      return `<aside class="note">${inline(block.text)}</aside>`;
+
+    case 'cta':
+      return `<p class="cta"><a class="button" href="${escapeAttribute(block.href)}">${escapeHtml(
+        block.label,
+      )}</a>${block.note ? `<span class="cta-note">${escapeHtml(block.note)}</span>` : ''}</p>`;
+  }
+}
+
+function renderFaq(page: SeoPage): string {
+  if (!page.faq || page.faq.length === 0) return '';
+
+  const items = page.faq
+    .map(
+      (entry) =>
+        `<div class="qa"><h3>${escapeHtml(entry.question)}</h3><p>${inline(entry.answer)}</p></div>`,
+    )
+    .join('');
+
+  return `<section aria-labelledby="faq"><h2 id="faq">Questions</h2>${items}</section>`;
+}
+
+function renderRelated(page: SeoPage): string {
+  if (page.related.length === 0) return '';
+
+  const links = page.related
+    .map((link) => `<li><a href="${escapeAttribute(link.path)}">${escapeHtml(link.label)}</a></li>`)
+    .join('');
+
+  return `<nav class="related" aria-labelledby="related"><h2 id="related">Related</h2><ul>${links}</ul></nav>`;
+}
+
+function renderBreadcrumb(page: SeoPage): string {
+  const items = page.breadcrumb
+    .map((crumb, index, all) => {
+      const isLast = index === all.length - 1;
+      const label = escapeHtml(crumb.name);
+      return isLast
+        ? `<li aria-current="page">${label}</li>`
+        : `<li><a href="${escapeAttribute(crumb.path)}">${label}</a></li>`;
+    })
+    .join('');
+
+  return `<nav class="breadcrumb" aria-label="Breadcrumb"><ol>${items}</ol></nav>`;
+}
+
+/** Every JSON-LD node a page emits. */
+export function schemaFor(page: SeoPage): JsonLd[] {
+  const nodes: JsonLd[] = [breadcrumbSchema(page.breadcrumb)];
+
+  if (page.path === '/') {
+    nodes.push(organizationSchema(), webSiteSchema());
+  }
+
+  if (page.faq && page.faq.length > 0) nodes.push(faqSchema(page.faq));
+
+  if (page.howTo) {
+    nodes.push(howToSchema(page.howTo.name, page.howTo.description, page.howTo.steps));
+  }
+
+  if (page.group === 'guide' && page.path !== '/privacy' && page.path !== '/about') {
+    nodes.push(
+      articleSchema({
+        headline: page.h1,
+        description: page.description,
+        path: page.path,
+        published: buildDate(),
+        modified: buildDate(),
+      }),
+    );
+  }
+
+  if (page.group !== 'guide') {
+    nodes.push(
+      softwareApplicationSchema({
+        name: `${SITE_NAME} — ${page.h1}`,
+        path: page.path,
+        description: page.description,
+        features: [
+          'Reads JSON, YAML, XML, CSV and Markdown',
+          'Nine views: code, tree, table, preview, graph, diff, schema, query and chart',
+          '20 cross-format conversion pairs, each with a loss report',
+          'JSON Schema validation, draft-06 through 2020-12',
+          'JSONPath querying with a visual builder',
+          'Runs entirely in the browser — no upload, no account',
+          `Files up to ${DEFAULT_MAX_FILE_SIZE_MB} MB by default, configurable to 500 MB`,
+          'Installs as a progressive web app and works offline',
+        ],
+      }),
+    );
+  }
+
+  if (page.schema) nodes.push(...page.schema);
+
+  return nodes;
+}
+
+/**
+ * Render a landing page to a complete, self-contained HTML document.
+ *
+ * No script tag, no external stylesheet, no web font: the content is readable
+ * the moment the first packet lands, which is what makes these pages fast for
+ * a person and unambiguous for a crawler. The application itself is one link
+ * away, and only loads if someone follows it.
+ */
+export function renderPage(page: SeoPage, assets: { css?: string } = {}): string {
+  const canonical = absoluteUrl(page.path);
+  const jsonLd = serialiseJsonLd(schemaFor(page));
+  const body = page.blocks.map(renderBlock).join('\n      ');
+
+  return `<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0d0d0f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+
+    <title>${escapeHtml(page.title)}</title>
+    <meta name="description" content="${escapeAttribute(page.description)}" />
+    <link rel="canonical" href="${escapeAttribute(canonical)}" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="${escapeAttribute(SITE_NAME)}" />
+    <meta property="og:url" content="${escapeAttribute(canonical)}" />
+    <meta property="og:title" content="${escapeAttribute(page.title)}" />
+    <meta property="og:description" content="${escapeAttribute(page.description)}" />
+    <meta property="og:image" content="${SITE_ORIGIN}/icons/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="${escapeAttribute(page.title)}" />
+    <meta name="twitter:description" content="${escapeAttribute(page.description)}" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+    <!--
+      A content page needs no script, so its policy can be far stricter than the
+      application's: no script source at all, and no eval.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+
+    <style>${PAGE_STYLES}</style>
+    ${jsonLd}
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+
+    <header class="site">
+      <a class="brand" href="/">
+        <span>fileview</span><span class="brand-accent">.dev</span>
+      </a>
+      <nav aria-label="Formats">
+        <a href="/json-viewer">JSON</a>
+        <a href="/yaml-viewer">YAML</a>
+        <a href="/xml-viewer">XML</a>
+        <a href="/csv-viewer">CSV</a>
+        <a href="/markdown-editor">Markdown</a>
+      </nav>
+    </header>
+
+    <main id="content">
+      ${renderBreadcrumb(page)}
+      <h1>${escapeHtml(page.h1)}</h1>
+      <p class="answer"><strong>${inline(page.answer)}</strong></p>
+      ${body}
+      ${renderFaq(page)}
+      ${renderRelated(page)}
+    </main>
+
+    <footer class="site">
+      <nav aria-label="Site">
+        <a href="/">Open the app</a>
+        <a href="/about">About</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/best-json-viewer">Comparison</a>
+      </nav>
+      <p>Everything runs in your browser. Your files never leave your device.</p>
+    </footer>
+    ${assets.css ? `<!-- app stylesheet: ${escapeHtml(assets.css)} -->` : ''}
+  </body>
+</html>
+`;
+}

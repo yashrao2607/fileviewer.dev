@@ -1,4 +1,7 @@
-import { FILE_FORMATS, type FileFormat } from '@/types/file';
+// Relative rather than aliased: this module is also imported by
+// `vite.config.ts` to generate the conversion landing pages, and the build
+// config is resolved before the `@` alias exists.
+import { FILE_FORMATS, type FileFormat } from '../../types/file';
 
 export interface ConversionInfo {
   from: FileFormat;

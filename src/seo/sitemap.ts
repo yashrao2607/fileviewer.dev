@@ -1,0 +1,152 @@
+import { SEO_PAGES, SITEMAP_ENTRIES, type SitemapEntry } from './pages';
+import { absoluteUrl, buildDate, SITE_DESCRIPTION, SITE_NAME, SITE_ORIGIN } from './site';
+
+/** Escape the five characters XML reserves. */
+function xmlEscape(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+export type SitemapGroup = SitemapEntry['group'];
+
+export const SITEMAP_GROUPS: SitemapGroup[] = ['core', 'convert', 'guide'];
+
+export function sitemapFileName(group: SitemapGroup): string {
+  return `sitemap-${group}.xml`;
+}
+
+/** One sub-sitemap. */
+export function renderSitemap(group: SitemapGroup, lastmod = buildDate()): string {
+  const entries = SITEMAP_ENTRIES.filter((entry) => entry.group === group);
+
+  const urls = entries
+    .map(
+      (entry) => `  <url>
+    <loc>${xmlEscape(absoluteUrl(entry.path))}</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>${entry.changefreq}</changefreq>
+    <priority>${entry.priority.toFixed(1)}</priority>
+  </url>`,
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls}
+</urlset>
+`;
+}
+
+/**
+ * The index that points at the sub-sitemaps.
+ *
+ * Split by kind rather than shipped as one file so a change to a conversion
+ * page does not restamp every landing page's `lastmod` — a search engine that
+ * sees everything change at once learns nothing from the timestamps.
+ */
+export function renderSitemapIndex(lastmod = buildDate()): string {
+  const sitemaps = SITEMAP_GROUPS.map(
+    (group) => `  <sitemap>
+    <loc>${xmlEscape(absoluteUrl(`/${sitemapFileName(group)}`))}</loc>
+    <lastmod>${lastmod}</lastmod>
+  </sitemap>`,
+  ).join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemaps}
+</sitemapindex>
+`;
+}
+
+/**
+ * robots.txt.
+ *
+ * Deliberately permissive: an allow-list that names every page has to be
+ * maintained in step with the sitemap, and drifts. `Allow: /` plus an accurate
+ * sitemap says the same thing and cannot go stale. The disallows are for URLs
+ * that would waste crawl budget without adding anything indexable.
+ */
+export function renderRobots(): string {
+  return `# ${SITE_NAME} — ${SITE_DESCRIPTION}
+User-agent: *
+Allow: /
+
+# The embedded viewer is a frame for other people's pages, not a destination.
+Disallow: /embed
+Disallow: /embed.html
+
+# Query strings are deep links into the app; every one renders the same shell.
+Disallow: /*?
+
+Sitemap: ${SITE_ORIGIN}/sitemap-index.xml
+`;
+}
+
+/**
+ * An RSS feed of the content pages.
+ *
+ * Exists so an update can be pushed rather than waited for: a feed is what
+ * WebSub hubs and aggregators poll, and it is the cheapest way to tell anything
+ * subscribed that a page changed.
+ */
+export function renderFeed(lastmod = buildDate()): string {
+  const pubDate = new Date(`${lastmod}T00:00:00Z`).toUTCString();
+
+  const items = SEO_PAGES.filter((page) => page.group !== 'core' || page.path.endsWith('-viewer'))
+    .map(
+      (page) => `    <item>
+      <title>${xmlEscape(page.h1)}</title>
+      <link>${xmlEscape(absoluteUrl(page.path))}</link>
+      <guid isPermaLink="true">${xmlEscape(absoluteUrl(page.path))}</guid>
+      <description>${xmlEscape(page.description)}</description>
+      <pubDate>${pubDate}</pubDate>
+    </item>`,
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${xmlEscape(SITE_NAME)}</title>
+    <link>${SITE_ORIGIN}</link>
+    <description>${xmlEscape(SITE_DESCRIPTION)}</description>
+    <language>en</language>
+    <lastBuildDate>${pubDate}</lastBuildDate>
+    <atom:link href="${SITE_ORIGIN}/feed.xml" rel="self" type="application/rss+xml" />
+${items}
+  </channel>
+</rss>
+`;
+}
+
+/**
+ * The key file IndexNow requires.
+ *
+ * IndexNow lets a site tell Bing, Yandex and others that a URL changed, instead
+ * of waiting to be crawled. Ownership is proved by serving a file named after
+ * the key whose only content is the key itself.
+ *
+ * The key comes from the environment because it belongs to a deployment, not to
+ * the source: committing one would publish it, and anyone holding it could
+ * submit URLs on this domain's behalf. Returns null when unset, and the build
+ * simply emits no key file.
+ */
+export function indexNowKey(): string | null {
+  const key = process.env.INDEXNOW_KEY?.trim();
+  if (!key) return null;
+
+  // The spec requires 8–128 hexadecimal characters; a malformed key would be
+  // rejected at submission time, long after the build that produced it.
+  if (!/^[a-f0-9]{8,128}$/i.test(key)) {
+    throw new Error(
+      'INDEXNOW_KEY must be 8 to 128 hexadecimal characters. Generate one at https://www.bing.com/indexnow',
+    );
+  }
+
+  return key;
+}

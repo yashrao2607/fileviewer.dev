@@ -158,3 +158,8 @@ See the [documentation](https://fileview.dev/docs) for more.
 export function getSample(id: string): SampleFile | undefined {
   return SAMPLE_FILES.find((sample) => sample.id === id);
 }
+
+/** The sample for a format, used to give a landing-page visitor something to see. */
+export function getSampleForFormat(format: FileFormat): SampleFile | undefined {
+  return SAMPLE_FILES.find((sample) => sample.format === format);
+}

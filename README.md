@@ -159,6 +159,7 @@ src/
 │   ├── palette/     Command palette, items, action registry
 │   └── ui/          Button, Kbd, Modal, Tooltip, ToastContainer
 ├── embed/           Loader script and the reduced app it frames
+├── seo/             Static landing pages: content, schema, renderer, sitemaps
 ├── hooks/           useFileLoader, useKeyboard, useGlobalShortcuts, useTheme, useResponsive,
 │                    useGraphLayout, useTouchGestures, useServiceWorker, useOnlineStatus…
 ├── lib/
@@ -265,9 +266,9 @@ Every gate is green:
 | --- | --- |
 | `pnpm lint` | 220 files, no findings |
 | `pnpm type-check` | strict mode, zero errors |
-| `pnpm test:run` | 842 tests, 32 files |
-| `pnpm test:coverage` | 86.2% statements · 75.8% branches · 83.6% functions · 88.9% lines |
-| `pnpm test:e2e` | 96 Playwright specs, including a zero-console-errors assertion and a no-horizontal-scroll check at 375px |
+| `pnpm test:run` | 882 tests, 33 files |
+| `pnpm test:coverage` | 86.1% statements · 75.8% branches · 83.5% functions · 88.9% lines |
+| `pnpm test:e2e` | 126 Playwright specs, including a zero-console-errors assertion, a no-horizontal-scroll check at 375px, and a landing-page render with JavaScript disabled |
 | `pnpm build` | clean |
 
 The initial payload is ~70 KB gzipped. Everything heavy is fetched only when it is
@@ -285,6 +286,42 @@ actually reached:
 
 Parsing, conversion, diffing and graph layout run in Web Workers once the input is large
 enough for the round trip to pay for itself, so the UI keeps painting.
+
+## Discoverability
+
+The app is a single page, which is the right shape for a tool and the wrong shape for
+something a search engine has to read. So the build also emits **22 static content pages** —
+one per format, per common conversion, and per named capability — as real HTML files with
+no JavaScript at all.
+
+| What | Where |
+| --- | --- |
+| Page content, as data | `src/seo/pages/` |
+| JSON-LD builders | `src/seo/schema.ts` |
+| HTML renderer | `src/seo/render.ts` |
+| Sitemaps, robots.txt, RSS, IndexNow | `src/seo/sitemap.ts` |
+| Build wiring | `seoPagesPlugin` in `vite.config.ts` |
+
+Each page carries `BreadcrumbList` and `SoftwareApplication` structured data, plus
+`FAQPage` where it shows questions and `HowTo` where it shows steps — and a test asserts
+markup is only emitted when the page genuinely shows that content, because marking up an
+answer that is not visible is a violation penalised site-wide rather than per page.
+
+Two decisions worth knowing:
+
+**The numbers on the pages come from the code.** The file-size ceiling, the conversion
+count and the view count are imported from the same constants the app uses, and a test
+fails if they drift. A page that promises no size limit and then refuses a 60 MB file has
+spent real trust to win a comparison table.
+
+**The build is `appType: 'mpa'`.** There is no client-side router, so every path is either
+a real file or a genuine 404. A catch-all rewrite returning the app shell with a 200 would
+turn every typo into a thin page in the index.
+
+To enable IndexNow, set `INDEXNOW_KEY` to a hex key from
+[bing.com/indexnow](https://www.bing.com/indexnow); the build emits the ownership file and
+skips it when unset. The key is not committed, because anyone holding it can submit URLs
+for this domain.
 
 ## Configuration
 

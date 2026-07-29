@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added — Discoverability
+
+- **22 static content pages** generated at build time — one per format, per common
+  conversion pair, and per named capability (validator, diff, graph, JSONPath), plus a
+  comparison, an about page and a privacy page. Real HTML with no JavaScript: readable
+  before anything executes, and readable with JavaScript switched off entirely
+- Structured data on every page: `BreadcrumbList` and `SoftwareApplication` throughout,
+  `FAQPage` where the page shows questions, `HowTo` where it shows steps. A test asserts
+  markup is emitted *only* when the page genuinely shows that content
+- Sitemap index with three sub-sitemaps, `robots.txt`, an RSS feed, and an IndexNow
+  ownership file emitted when `INDEXNOW_KEY` is set
+- Landing pages deep-link into the app carrying their intent — format, view and conversion
+  target — and open a sample so the destination is not an empty workspace
+- Every number on a page is imported from the constant the app enforces, with a test that
+  fails when they drift
+
+### Changed
+
+- The build is now `appType: 'mpa'`. There is no client-side router, so every path is
+  either a real file or a genuine 404 — the previous catch-all rewrite would have returned
+  the app shell with a 200 for any typo, which is indexed as a thin page
+
 ### Added — Phase 5: Polish & Production
 
 **Performance**
