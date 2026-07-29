@@ -124,6 +124,8 @@ const SPECS: FormatSpec[] = [
       { label: 'Compare two JSON files', path: '/json-compare' },
       { label: 'Visualise JSON as a graph', path: '/json-graph' },
       { label: 'Query JSON with JSONPath', path: '/jsonpath' },
+      { label: 'Format and beautify JSON', path: '/json-formatter' },
+      { label: 'Generate TypeScript types from JSON', path: '/json-to-typescript' },
     ],
   },
 
@@ -380,6 +382,7 @@ const SPECS: FormatSpec[] = [
     related: [
       { label: 'Convert CSV to JSON', path: '/csv-to-json' },
       { label: 'Convert JSON to CSV', path: '/json-to-csv' },
+      { label: 'Chart a CSV file', path: '/csv-to-chart' },
       { label: 'JSON viewer', path: '/json-viewer' },
     ],
   },

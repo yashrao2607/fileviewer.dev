@@ -1,14 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_MAX_FILE_SIZE_MB as APP_MAX_FILE_SIZE_MB, VIEWS } from '@/lib/constants';
 import { CONVERSION_MATRIX } from '@/lib/formats/conversionMatrix';
+import { renderLlmsFullTxt, renderLlmsTxt } from './llms';
 import { SEO_PAGES, SITEMAP_ENTRIES } from './pages';
+import { ARTICLES } from './pages/blog';
 import { escapeHtml, renderPage, schemaFor } from './render';
 import {
   absoluteUrl,
   CONVERSION_PAIR_COUNT,
   DEFAULT_MAX_FILE_SIZE_MB,
   SITE_ORIGIN,
+  sameAsProfiles,
   VIEW_COUNT,
+  verificationTokens,
 } from './site';
 import {
   indexNowKey,
@@ -50,7 +54,8 @@ describe('page registry', () => {
 
   it('uses absolute, lower-case, slash-prefixed paths with no trailing slash', () => {
     for (const page of SEO_PAGES) {
-      expect(page.path, page.path).toMatch(/^\/[a-z0-9-]+$/);
+      // One level of nesting is allowed, for `/blog/<slug>`.
+      expect(page.path, page.path).toMatch(/^\/[a-z0-9-]+(\/[a-z0-9-]+)?$/);
     }
   });
 
@@ -366,5 +371,314 @@ describe('IndexNow key', () => {
   it('refuses a malformed key at build time rather than at submission time', () => {
     process.env.INDEXNOW_KEY = 'not a key';
     expect(() => indexNowKey()).toThrow(/hexadecimal/);
+  });
+});
+
+describe('articles', () => {
+  it('ships the full guide set behind a hub', () => {
+    expect(ARTICLES.length).toBeGreaterThanOrEqual(6);
+    expect(SEO_PAGES.some((page) => page.path === '/blog')).toBe(true);
+  });
+
+  it('gives every article a publication date and a reading estimate', () => {
+    for (const article of ARTICLES) {
+      expect(article.article?.published, article.path).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(article.readingMinutes, article.path).toBeGreaterThan(0);
+    }
+  });
+
+  it('states who wrote each one and why they would know', () => {
+    for (const article of ARTICLES) {
+      // First-hand experience is only a signal, and only worth a reader's
+      // trust, if it is actually stated.
+      expect(article.article?.credentials?.length ?? 0, article.path).toBeGreaterThan(30);
+    }
+  });
+
+  it('emits Article schema, and not SoftwareApplication', () => {
+    for (const article of ARTICLES) {
+      const types = schemaFor(article).map((node) => node['@type']);
+      expect(types, article.path).toContain('Article');
+      // An article describes a subject, not a program; marking it up as
+      // software is the kind of mismatch that costs a site its rich results.
+      expect(types, article.path).not.toContain('SoftwareApplication');
+    }
+  });
+
+  it('dates the Article schema from the article, not from the build', () => {
+    for (const article of ARTICLES) {
+      const node = schemaFor(article).find((entry) => entry['@type'] === 'Article');
+      expect(node?.datePublished, article.path).toBe(article.article?.published);
+    }
+  });
+
+  it('is long enough to be worth ranking', () => {
+    for (const article of ARTICLES) {
+      const words = renderPage(article)
+        .replace(/<[^>]+>/g, ' ')
+        .split(/\s+/)
+        .filter(Boolean).length;
+
+      expect(words, `${article.path} word count`).toBeGreaterThan(700);
+    }
+  });
+
+  it('uses subheadings to break up long articles', () => {
+    for (const article of ARTICLES) {
+      const headings = article.blocks.filter((block) => block.kind === 'heading');
+      expect(headings.length, article.path).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('renders heading levels as the matching element', () => {
+    const html = renderPage({
+      ...(ARTICLES[0] as (typeof ARTICLES)[number]),
+      blocks: [
+        { kind: 'heading', text: 'Section', level: 2 },
+        { kind: 'heading', text: 'Subsection', level: 3 },
+      ],
+    });
+
+    expect(html).toContain('<h2>Section</h2>');
+    expect(html).toContain('<h3>Subsection</h3>');
+  });
+
+  it('shows the publication and review dates', () => {
+    const html = renderPage(ARTICLES[0] as (typeof ARTICLES)[number]);
+
+    expect(html).toContain('<time datetime=');
+    expect(html).toContain('Published');
+    expect(html).toContain('reviewed');
+  });
+
+  it('leaves no byline on a page that is not an article', () => {
+    const product = SEO_PAGES.find((page) => page.path === '/json-viewer');
+    expect(product?.article).toBeUndefined();
+    expect(renderPage(product as (typeof SEO_PAGES)[number])).not.toContain('class="byline"');
+  });
+});
+
+describe('inline link syntax', () => {
+  const pageWith = (text: string) => ({
+    ...(SEO_PAGES[0] as (typeof SEO_PAGES)[number]),
+    blocks: [{ kind: 'paragraph' as const, text }],
+  });
+
+  it('turns a site-relative link into an anchor', () => {
+    expect(renderPage(pageWith('See [the viewer](/json-viewer).'))).toContain(
+      '<a href="/json-viewer">the viewer</a>',
+    );
+  });
+
+  it('refuses an off-site or scripted target', () => {
+    // Escaped first, so the bracket text survives as plain text and no anchor
+    // with a foreign scheme can be produced from authored content.
+    const html = renderPage(pageWith('[click](javascript:alert(1)) and [away](https://evil.test)'));
+
+    expect(html).not.toContain('<a href="javascript:');
+    expect(html).not.toContain('<a href="https://evil.test"');
+  });
+});
+
+describe('conversion coverage', () => {
+  it('has a page for every pair the engine supports', () => {
+    const pages = new Set(SEO_PAGES.map((page) => page.path));
+
+    for (const entry of CONVERSION_MATRIX) {
+      expect(pages.has(`/${entry.from}-to-${entry.to}`), `${entry.from}->${entry.to}`).toBe(true);
+    }
+  });
+
+  it('links each pair to its reverse, which now always exists', () => {
+    for (const entry of CONVERSION_MATRIX) {
+      const page = SEO_PAGES.find(
+        (candidate) => candidate.path === `/${entry.from}-to-${entry.to}`,
+      );
+      const reverse = `/${entry.to}-to-${entry.from}`;
+
+      expect(
+        page?.related.map((link) => link.path),
+        page?.path,
+      ).toContain(reverse);
+    }
+  });
+});
+
+describe('internal linking', () => {
+  /** Inbound links per page, counting `related` lists and breadcrumb trails. */
+  function inboundCounts(): Map<string, number> {
+    const counts = new Map(SEO_PAGES.map((page) => [page.path, 0]));
+
+    const bump = (path: string) => {
+      const current = counts.get(path);
+      if (current !== undefined) counts.set(path, current + 1);
+    };
+
+    for (const page of SEO_PAGES) {
+      for (const link of page.related) bump(link.path);
+      for (const crumb of page.breadcrumb) if (crumb.path !== page.path) bump(crumb.path);
+    }
+
+    return counts;
+  }
+
+  /**
+   * A page reachable only from the sitemap is a page a crawler will fetch and
+   * then rank on nothing: internal links are how a site says which of its own
+   * pages matter. Orphans here are almost always an oversight — a page added
+   * without adding it to anything's `related` list — so this asserts rather
+   * than reports.
+   */
+  it('leaves no page reachable only from the sitemap', () => {
+    const orphans = [...inboundCounts()].filter(([, count]) => count === 0).map(([path]) => path);
+
+    expect(orphans).toEqual([]);
+  });
+
+  it('points every related link at a page that exists', () => {
+    const paths = new Set<string>(SEO_PAGES.map((page) => page.path));
+    paths.add('/');
+
+    for (const page of SEO_PAGES) {
+      for (const link of page.related) {
+        expect(paths.has(link.path), `${page.path} -> ${link.path}`).toBe(true);
+      }
+    }
+  });
+
+  it('never links a page to itself', () => {
+    for (const page of SEO_PAGES) {
+      expect(
+        page.related.map((link) => link.path),
+        page.path,
+      ).not.toContain(page.path);
+    }
+  });
+});
+
+describe('answer surfaces for AI and voice results', () => {
+  it('marks the direct answer and the questions with the selectors speakable names', () => {
+    const page = SEO_PAGES.find((candidate) => (candidate.faq ?? []).length > 0);
+    if (!page) throw new Error('expected at least one page with FAQ entries');
+
+    const html = renderPage(page);
+    const speakable = schemaFor(page).find((node) => node.speakable !== undefined);
+    if (!speakable) throw new Error('expected a speakable node in the page schema');
+
+    const selectors = (speakable.speakable as { cssSelector: string[] }).cssSelector;
+
+    // A selector that matches nothing is a claim the page does not support, and
+    // structured data that disagrees with the page is worse than none.
+    for (const selector of selectors) {
+      expect(html, selector).toContain(`class="${selector.replace('.', '')}"`);
+    }
+  });
+
+  it('gives every page an answer short enough to be quoted whole', () => {
+    for (const page of SEO_PAGES) {
+      const words = page.answer.trim().split(/\s+/).length;
+      expect(words, `${page.path} (${words} words)`).toBeLessThanOrEqual(80);
+      expect(words, `${page.path} (${words} words)`).toBeGreaterThanOrEqual(15);
+    }
+  });
+});
+
+describe('machine-readable summaries', () => {
+  it('lists every page in llms.txt', () => {
+    const text = renderLlmsTxt();
+
+    for (const page of SEO_PAGES) {
+      expect(text, page.path).toContain(`${SITE_ORIGIN}${page.path})`);
+    }
+  });
+
+  /**
+   * The whole value of this file is that a model quoting it says the same thing
+   * the site does. If a number here were typed rather than imported it would
+   * drift, and the file would become a source of confident wrong answers.
+   */
+  it('states the same numbers the pages state', () => {
+    const text = renderLlmsTxt();
+
+    expect(text).toContain(`${DEFAULT_MAX_FILE_SIZE_MB} MB`);
+    expect(text).toContain(`${CONVERSION_PAIR_COUNT} ordered format pairs`);
+    expect(text).toContain(`**Views:** ${VIEW_COUNT}`);
+  });
+
+  it('carries every page answer into llms-full.txt', () => {
+    const text = renderLlmsFullTxt();
+
+    for (const page of SEO_PAGES) {
+      expect(text, page.path).toContain(page.answer);
+    }
+  });
+
+  it('claims nothing in llms.txt that the site does not do', () => {
+    const text = renderLlmsTxt().toLowerCase();
+
+    // The corrections block exists to pre-empt these exact fabrications; if the
+    // file ever asserted one as a feature, it would be teaching the mistake.
+    expect(text).not.toContain('unlimited file size');
+    expect(text).not.toContain('browser extension for');
+    expect(text).toContain('lossy');
+  });
+});
+
+describe('ownership and identity signals', () => {
+  const ENV_KEYS = [
+    'VITE_GOOGLE_VERIFICATION',
+    'VITE_BING_VERIFICATION',
+    'VITE_YANDEX_VERIFICATION',
+    'VITE_REPOSITORY_URL',
+  ] as const;
+
+  const saved = new Map(ENV_KEYS.map((key) => [key, process.env[key]]));
+
+  afterEach(() => {
+    for (const [key, value] of saved) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  it('emits no meta tag for a console that was never configured', () => {
+    for (const key of ENV_KEYS) delete process.env[key];
+
+    expect(verificationTokens()).toEqual([]);
+    expect(sameAsProfiles()).toEqual([]);
+  });
+
+  it('emits a tag per configured console, under the name that console looks for', () => {
+    process.env.VITE_GOOGLE_VERIFICATION = 'g-token';
+    process.env.VITE_BING_VERIFICATION = 'b-token';
+    delete process.env.VITE_YANDEX_VERIFICATION;
+
+    expect(verificationTokens()).toEqual([
+      { name: 'google-site-verification', content: 'g-token' },
+      { name: 'msvalidate.01', content: 'b-token' },
+    ]);
+  });
+
+  it('treats a blank token as unset rather than emitting an empty tag', () => {
+    process.env.VITE_BING_VERIFICATION = '   ';
+
+    expect(verificationTokens().some((token) => token.name === 'msvalidate.01')).toBe(false);
+  });
+});
+
+describe('documented counts', () => {
+  /**
+   * The docs quote a page count, and prose cannot import a constant. It went
+   * stale within one commit of being written — hence this. Reading the files
+   * is cheap and the alternative is a number nobody notices is wrong.
+   */
+  it.each(['README.md', 'CHANGELOG.md'])('states the real page count in %s', async (file) => {
+    const { readFile } = await import('node:fs/promises');
+    const { join } = await import('node:path');
+    const text = await readFile(join(process.cwd(), file), 'utf8');
+
+    const quoted = text.match(/\*\*(\d+) static content pages\*\*/);
+    expect(quoted, `${file} should quote a page count`).not.toBeNull();
+    expect(Number(quoted?.[1]), file).toBe(SEO_PAGES.length);
   });
 });

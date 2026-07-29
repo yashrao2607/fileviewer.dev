@@ -209,6 +209,26 @@ figcaption { color: var(--faint); font-size: 0.8125rem; padding-top: 0.4rem; }
 .button:hover { filter: brightness(1.08); }
 .cta-note { color: var(--faint); font-size: 0.875rem; }
 
+.byline {
+  margin: -0.5rem 0 1.5rem;
+  font-size: 0.875rem;
+  color: var(--faint);
+}
+.byline p { margin: 0 0 0.25rem; }
+.byline .dot { padding: 0 0.35rem; }
+.credentials { color: var(--muted); font-style: italic; }
+
+blockquote {
+  margin: 0 0 1.25rem;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+blockquote p { margin: 0; }
+blockquote footer { font-size: 0.875rem; color: var(--faint); padding-top: 0.35rem; }
+
+ol { padding-left: 1.35rem; margin: 0 0 1rem; }
+
 .qa { margin-bottom: 1.25rem; }
 .qa h3 { margin-top: 0; }
 .qa p { color: var(--muted); margin-bottom: 0; }

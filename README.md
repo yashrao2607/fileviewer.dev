@@ -290,9 +290,9 @@ enough for the round trip to pay for itself, so the UI keeps painting.
 ## Discoverability
 
 The app is a single page, which is the right shape for a tool and the wrong shape for
-something a search engine has to read. So the build also emits **22 static content pages** —
-one per format, per common conversion, and per named capability — as real HTML files with
-no JavaScript at all.
+something a search engine has to read. So the build also emits **42 static content pages** —
+one per format, per conversion pair, per named capability and per guide — as real HTML
+files with no JavaScript at all.
 
 | What | Where |
 | --- | --- |
@@ -300,7 +300,10 @@ no JavaScript at all.
 | JSON-LD builders | `src/seo/schema.ts` |
 | HTML renderer | `src/seo/render.ts` |
 | Sitemaps, robots.txt, RSS, IndexNow | `src/seo/sitemap.ts` |
+| `llms.txt` / `llms-full.txt` | `src/seo/llms.ts` |
+| Facts, claims and env-driven tokens | `src/seo/site.ts` |
 | Build wiring | `seoPagesPlugin` in `vite.config.ts` |
+| IndexNow submission | `scripts/submit-indexnow.mjs` (`pnpm seo:submit`) |
 
 Each page carries `BreadcrumbList` and `SoftwareApplication` structured data, plus
 `FAQPage` where it shows questions and `HowTo` where it shows steps — and a test asserts
@@ -318,10 +321,49 @@ spent real trust to win a comparison table.
 a real file or a genuine 404. A catch-all rewrite returning the app shell with a 200 would
 turn every typo into a thin page in the index.
 
+**No page is reachable only from the sitemap.** A test walks every `related` list and
+breadcrumb trail and fails on an orphan, because a page a crawler finds only in the
+sitemap has nothing telling it how much the site itself thinks that page matters. The same
+test rejects a link to a page that does not exist.
+
+### Answer engines
+
+Assistants that build answers rather than link to them are named and allowed in
+`robots.txt`, and served two extra files:
+
+| File | What it is |
+| --- | --- |
+| `/llms.txt` | A map of the site in markdown — the [llmstxt.org](https://llmstxt.org) convention |
+| `/llms-full.txt` | Every page's direct answer and questions, in one fetch |
+
+Both are generated from the page registry, so they cannot disagree with the site. `llms.txt`
+also carries an explicit corrections block — the size ceiling is 50 MB and not "unlimited",
+conversion is lossy for most pairs, there is no extension and no desktop app — because
+those are the claims this kind of tool gets confidently wrong when summarised.
+
+Each page marks its direct answer and its questions with the selectors its `speakable`
+structured data names, and a test asserts those selectors actually match something. Schema
+that points at markup the page does not contain is worse than emitting none.
+
+### Indexing
+
+Search-console ownership tokens come from the environment: `VITE_GOOGLE_VERIFICATION`,
+`VITE_BING_VERIFICATION` and `VITE_YANDEX_VERIFICATION` each emit a meta tag on the app
+shell and every generated page, and emit nothing at all when unset. `VITE_REPOSITORY_URL`
+is emitted as schema.org `sameAs`.
+
 To enable IndexNow, set `INDEXNOW_KEY` to a hex key from
 [bing.com/indexnow](https://www.bing.com/indexnow); the build emits the ownership file and
-skips it when unset. The key is not committed, because anyone holding it can submit URLs
-for this domain.
+skips it when unset. The key is *not* a `VITE_` variable and is not committed, because
+anyone holding it can submit URLs for this domain. After deploying:
+
+```bash
+INDEXNOW_KEY=<key> pnpm seo:submit:dry   # print what would be sent
+INDEXNOW_KEY=<key> pnpm seo:submit       # push to Bing, Yandex, Seznam, Naver
+```
+
+URLs are read from the built sitemaps rather than the page registry, so a submission can
+only ever advertise pages the build actually emitted.
 
 ## Configuration
 

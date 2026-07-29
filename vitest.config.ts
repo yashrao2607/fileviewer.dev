@@ -17,20 +17,47 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     exclude: ['node_modules', 'dist', 'e2e'],
     restoreMocks: true,
+
+    /**
+     * Per-test budget.
+     *
+     * The 5s default fits a pure function and not much else here: a React
+     * component in jsdom, or a schema test that dynamically imports Ajv and
+     * compiles, runs several times slower under V8 coverage instrumentation.
+     * Twenty seconds still fails a genuinely hung test — it only stops
+     * instrumentation overhead from being reported as a defect.
+     */
+    testTimeout: 20_000,
+
+    /**
+     * Cap the worker pool.
+     *
+     * Vitest defaults to roughly one worker per core. Under V8 coverage
+     * instrumentation each worker costs several times the memory and CPU of a
+     * plain run, and on a loaded machine the pool starves: workers fail to
+     * start, their files are dropped, and the run still reports success — a
+     * silent partial pass, which is the worst possible failure mode for a test
+     * suite. Four workers is enough to keep the wall clock reasonable and few
+     * enough to finish every file.
+     */
+    maxWorkers: 4,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov', 'html'],
       reportsDirectory: './coverage',
-      // Phase 1 enforces thresholds on the logic layers that are fully covered
-      // today (pure functions + stores). Component/view coverage is folded in
-      // as Phases 2-3 land their test suites.
-      include: ['src/lib/**/*.ts', 'src/stores/**/*.ts'],
+      // Thresholds are enforced on the logic layers: pure functions, stores
+      // and the page generator. Components are covered by the end-to-end
+      // suite, where a rendered view is what is actually worth asserting.
+      include: ['src/lib/**/*.ts', 'src/stores/**/*.ts', 'src/seo/**/*.ts'],
       exclude: [
         'src/**/*.d.ts',
         'src/**/*.worker.ts',
         'src/lib/i18n/**',
         'src/lib/monitoring/**',
         'src/lib/formats/wasmLoader.ts',
+        // Page content, not logic: asserting on prose would test the copy.
+        'src/seo/pages/**',
+        'src/seo/styles.ts',
       ],
       thresholds: {
         statements: 80,

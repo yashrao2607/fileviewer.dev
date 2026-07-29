@@ -5,9 +5,11 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, type Plugin, type PluginOption } from 'vite';
+import { homeJsonLd } from './src/seo/home';
+import { renderLlmsFullTxt, renderLlmsTxt } from './src/seo/llms';
 import { SEO_PAGES } from './src/seo/pages';
 import { renderPage } from './src/seo/render';
-import { homeJsonLd } from './src/seo/home';
+import { verificationTokens } from './src/seo/site';
 import {
   indexNowKey,
   renderFeed,
@@ -136,8 +138,20 @@ function seoPagesPlugin(): Plugin {
       order: 'post' as const,
       handler(html: string, ctx: { path: string }) {
         if (!ctx.path.endsWith('/index.html')) return html;
-        return html.replace('</head>', `  ${homeJsonLd()}
-  </head>`);
+
+        // Search consoles look for their token on the property root, which is
+        // this file — the generated pages carry it too, but a console that
+        // only fetches `/` has to find it here.
+        const verification = verificationTokens()
+          .map((token) => `<meta name="${token.name}" content="${token.content}" />`)
+          .join('\n    ');
+
+        return html.replace(
+          '</head>',
+          `  ${verification}
+  ${homeJsonLd()}
+  </head>`,
+        );
       },
     },
 
@@ -164,6 +178,11 @@ function seoPagesPlugin(): Plugin {
 
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: renderRobots() });
       this.emitFile({ type: 'asset', fileName: 'feed.xml', source: renderFeed() });
+
+      // Machine-readable summaries, for assistants that would otherwise have to
+      // strip navigation out of forty HTML pages to answer one question.
+      this.emitFile({ type: 'asset', fileName: 'llms.txt', source: renderLlmsTxt() });
+      this.emitFile({ type: 'asset', fileName: 'llms-full.txt', source: renderLlmsFullTxt() });
 
       // Proof of ownership for IndexNow, when a key has been configured.
       const key = indexNowKey();

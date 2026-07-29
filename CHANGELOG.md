@@ -8,19 +8,59 @@ All notable changes to this project are documented here. The format follows
 
 ### Added — Discoverability
 
-- **22 static content pages** generated at build time — one per format, per common
-  conversion pair, and per named capability (validator, diff, graph, JSONPath), plus a
-  comparison, an about page and a privacy page. Real HTML with no JavaScript: readable
-  before anything executes, and readable with JavaScript switched off entirely
+- **42 static content pages** generated at build time — one per format, one per *every* one
+  of the 20 conversion pairs the engine supports, one per named capability (validator,
+  diff, graph, JSONPath, formatter, TypeScript generator, CSV charting), six long-form
+  guides, plus a comparison, an about page and a privacy page. Real HTML with no
+  JavaScript: readable before anything executes, and readable with JavaScript switched off
+  entirely
+- `/llms.txt` and `/llms-full.txt` — the [llmstxt.org](https://llmstxt.org) convention: a
+  markdown map of the site, and every page's direct answer in a single fetch. Generated
+  from the same page registry as the pages, so the two cannot disagree. `llms.txt` carries
+  an explicit corrections block naming the claims this kind of tool gets wrong when
+  summarised — the ceiling is 50 MB and not "unlimited", conversion is lossy for most
+  pairs, there is no browser extension and no desktop app
+- Sixteen answer-engine crawlers named and allowed in `robots.txt` rather than left to the
+  wildcard, since several default to *not* crawling without an explicit allow — and being
+  explicit means a future decision to exclude one is a deliberate edit
+- `speakable` structured data pointing at each page's direct answer and questions, with a
+  test asserting those selectors match real markup. Schema that names elements the page
+  does not contain is worse than emitting none
+- `scripts/submit-indexnow.mjs` (`pnpm seo:submit`, `pnpm seo:submit:dry`) — pushes every
+  URL to Bing, Yandex, Seznam and Naver through the shared IndexNow endpoint. Reads the
+  URLs from the *built sitemaps* rather than the page registry, so a submission can only
+  advertise pages that actually shipped
+- Search-console ownership tokens from the environment (`VITE_GOOGLE_VERIFICATION`,
+  `VITE_BING_VERIFICATION`, `VITE_YANDEX_VERIFICATION`), emitted on the app shell and every
+  generated page, and emitted not at all when unset. `VITE_REPOSITORY_URL` becomes
+  schema.org `sameAs`
+- An internal-linking test that fails on any page reachable only from the sitemap, on a
+  link to a page that does not exist, and on a page that links to itself. It found four
+  orphans on first run
 - Structured data on every page: `BreadcrumbList` and `SoftwareApplication` throughout,
   `FAQPage` where the page shows questions, `HowTo` where it shows steps. A test asserts
   markup is emitted *only* when the page genuinely shows that content
-- Sitemap index with three sub-sitemaps, `robots.txt`, an RSS feed, and an IndexNow
-  ownership file emitted when `INDEXNOW_KEY` is set
+- Sitemap index with four sub-sitemaps (core, conversions, guides, blog), `robots.txt`, an
+  RSS feed, and an IndexNow ownership file emitted when `INDEXNOW_KEY` is set
 - Landing pages deep-link into the app carrying their intent — format, view and conversion
   target — and open a sample so the destination is not an empty workspace
 - Every number on a page is imported from the constant the app enforces, with a test that
   fails when they drift
+
+### Fixed
+
+- JSON Schema validation was silently limited to draft-07. Ajv ships one build per draft
+  family and its default export is draft-07 only, so a `2020-12` schema was validated
+  against the wrong metaschema rather than rejected. `src/lib/schema/ajvLoader.ts` now
+  selects the build from the declared `$schema` and raises `UnsupportedDialectError` for a
+  dialect it cannot honour — affecting both the schema view and the inline validator
+- The Nord (3.5:1) and Solarized Light (3.7:1) themes failed WCAG AA on body text. Both
+  were darkened, and a test now asserts every built-in theme passes rather than
+  spot-checking a sample
+- Unified diff dropped every line after the final hunk
+- Vitest was silently dropping test files under coverage instrumentation — 3 of 33 on one
+  run, 19 of 33 on another — and still reporting a pass. Pinned to 4 workers with a global
+  20 s timeout
 
 ### Changed
 

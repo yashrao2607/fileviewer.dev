@@ -122,6 +122,7 @@ export const GUIDE_PAGES: SeoPage[] = [
       { label: 'JSON viewer', path: '/json-viewer' },
       { label: 'Validate JSON', path: '/json-validate' },
       { label: 'Compare two JSON files', path: '/json-compare' },
+      { label: 'Alternatives to JSON Editor Online', path: '/json-editor-online-alternatives' },
       { label: 'About this project', path: '/about' },
     ],
     priority: 0.7,

@@ -210,24 +210,17 @@ function viewerPathFor(format: FileFormat): string {
 }
 
 /**
- * The conversion pairs that get their own page.
+ * Every ordered pair the engine supports gets a page.
  *
- * Not all twenty: a page exists where the search intent does, and where the
- * conversion has something specific to say. Every pair still works in the app,
- * and the pages that exist link to the reverse direction.
+ * Derived from the conversion matrix rather than listed by hand, so a pair
+ * added to the engine cannot end up without a page, and a page cannot describe
+ * a conversion that no longer exists. Each is genuinely distinct: the caveats,
+ * the context and the loss report all differ per pair.
  */
-const FEATURED: [FileFormat, FileFormat][] = [
-  ['json', 'yaml'],
-  ['yaml', 'json'],
-  ['json', 'csv'],
-  ['csv', 'json'],
-  ['json', 'xml'],
-  ['xml', 'json'],
-  ['yaml', 'csv'],
-  ['csv', 'yaml'],
-  ['json', 'markdown'],
-  ['xml', 'yaml'],
-];
+const FEATURED: [FileFormat, FileFormat][] = CONVERSION_MATRIX.map((entry) => [
+  entry.from,
+  entry.to,
+]);
 
 const FEATURED_KEYS: ReadonlySet<string> = new Set(FEATURED.map(([from, to]) => `${from}->${to}`));
 

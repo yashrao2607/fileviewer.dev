@@ -357,7 +357,11 @@ test.describe('cross-view search', () => {
     await page.getByRole('button', { name: 'Use a regular expression' }).click();
     await page.getByRole('searchbox').fill('[unclosed');
 
-    await expect(page.getByText('No results')).toBeVisible();
+    // Scoped to each region rather than matched loosely: the count and the
+    // result list both say "No results", and an unscoped match is a strict-mode
+    // violation that only passes when one of the two has yet to render.
+    await expect(page.getByRole('search').getByText('No results')).toBeVisible();
+    await expect(page.getByLabel('Search result list').getByText('No results')).toBeVisible();
   });
 
   test('closes with Escape', async ({ page }) => {

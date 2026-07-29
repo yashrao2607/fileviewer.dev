@@ -26,7 +26,9 @@
     "test:e2e:install": "playwright install --with-deps chromium",
     "deps:check": "pnpm outdated",
     "deps:audit": "pnpm audit --audit-level=high",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "seo:submit": "node scripts/submit-indexnow.mjs",
+    "seo:submit:dry": "node scripts/submit-indexnow.mjs --dry-run"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

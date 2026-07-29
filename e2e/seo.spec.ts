@@ -23,8 +23,18 @@ const PAGES = [
   '/json-graph',
   '/jsonpath',
   '/best-json-viewer',
+  '/json-formatter',
+  '/json-to-typescript',
+  '/csv-to-chart',
   '/about',
   '/privacy',
+  '/blog',
+  '/blog/json-tutorial',
+  '/blog/json-vs-yaml',
+  '/blog/how-to-view-json-files',
+  '/blog/how-to-validate-json',
+  '/blog/csv-to-json-guide',
+  '/json-editor-online-alternatives',
 ];
 
 /** JSON-LD blocks parsed out of the served document. */
@@ -162,6 +172,51 @@ test.describe('landing pages', () => {
   });
 });
 
+test.describe('articles', () => {
+  test('an article carries Article schema and a byline', async ({ page }) => {
+    await page.goto('/blog/json-vs-yaml');
+
+    const types = (await jsonLd(page)).map((node) => node['@type']);
+    expect(types).toContain('Article');
+    // An article is not a program; marking it up as one costs rich results.
+    expect(types).not.toContain('SoftwareApplication');
+
+    await expect(page.locator('.byline time').first()).toBeVisible();
+    await expect(page.locator('.credentials')).toBeVisible();
+  });
+
+  test('an article renders its code examples and headings', async ({ page }) => {
+    await page.goto('/blog/json-tutorial');
+
+    await expect(page.locator('figure.code')).not.toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 3 }).first()).toBeVisible();
+  });
+
+  test('the hub links every article, and each one back', async ({ page }) => {
+    await page.goto('/blog');
+
+    const links = page.getByRole('link', { name: 'Read it' });
+    const count = await links.count();
+    expect(count).toBeGreaterThanOrEqual(6);
+
+    await links.first().click();
+    await expect(page.getByRole('link', { name: 'Guides' }).first()).toBeVisible();
+  });
+
+  test('an article reads without JavaScript', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+
+    await page.goto('/blog/how-to-validate-json');
+    await expect(
+      page.getByRole('heading', { name: 'How to validate JSON', level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText(/duplicate key/i).first()).toBeVisible();
+
+    await context.close();
+  });
+});
+
 test.describe('indexing files', () => {
   test('robots.txt allows crawling and names the sitemap', async ({ request }) => {
     const response = await request.get('/robots.txt');
@@ -188,17 +243,24 @@ test.describe('indexing files', () => {
     }
   });
 
-  test('every sitemap URL resolves', async ({ request }) => {
-    const core = await request.get('/sitemap-core.xml');
-    const body = await core.text();
-    const locations = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1] as string);
+  test('every URL in every sitemap resolves', async ({ request }) => {
+    for (const group of ['core', 'convert', 'guide', 'blog']) {
+      const sitemap = await request.get(`/sitemap-${group}.xml`);
+      expect(sitemap.status(), group).toBe(200);
 
-    for (const location of locations) {
-      const path = new URL(location).pathname;
-      const response = await request.get(path);
-      // A sitemap advertising a URL that 404s is the fastest way to lose trust
-      // with a crawler.
-      expect(response.status(), path).toBe(200);
+      const body = await sitemap.text();
+      const locations = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+        (match) => match[1] as string,
+      );
+      expect(locations.length, group).toBeGreaterThan(0);
+
+      for (const location of locations) {
+        const path = new URL(location).pathname;
+        const response = await request.get(path);
+        // A sitemap advertising a URL that 404s is the fastest way to lose
+        // trust with a crawler.
+        expect(response.status(), path).toBe(200);
+      }
     }
   });
 

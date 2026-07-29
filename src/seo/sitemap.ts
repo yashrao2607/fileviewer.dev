@@ -13,7 +13,7 @@ function xmlEscape(value: string): string {
 
 export type SitemapGroup = SitemapEntry['group'];
 
-export const SITEMAP_GROUPS: SitemapGroup[] = ['core', 'convert', 'guide'];
+export const SITEMAP_GROUPS: SitemapGroup[] = ['core', 'convert', 'guide', 'blog'];
 
 export function sitemapFileName(group: SitemapGroup): string {
   return `sitemap-${group}.xml`;
@@ -64,6 +64,38 @@ ${sitemaps}
 }
 
 /**
+ * Crawlers that build answers rather than link to them.
+ *
+ * Listed explicitly and allowed. The reasoning is specific to this site rather
+ * than a general position: it has nothing to monetise through ad impressions,
+ * so a visit that ends in a cited answer costs nothing and reaches someone the
+ * site would otherwise never reach. A tool nobody can find helps nobody.
+ *
+ * They are named rather than left to the wildcard because several default to
+ * *not* crawling without an explicit allow, and because being explicit means a
+ * future decision to exclude one is a deliberate edit rather than a silent
+ * consequence of a wildcard rule.
+ */
+const AI_CRAWLERS = [
+  'GPTBot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'Claude-User',
+  'Claude-SearchBot',
+  'PerplexityBot',
+  'Perplexity-User',
+  'Google-Extended',
+  'Applebot-Extended',
+  'CCBot',
+  'meta-externalagent',
+  'Bingbot',
+  'DuckAssistBot',
+  'cohere-ai',
+  'YouBot',
+] as const;
+
+/**
  * robots.txt.
  *
  * Deliberately permissive: an allow-list that names every page has to be
@@ -72,7 +104,10 @@ ${sitemaps}
  * that would waste crawl budget without adding anything indexable.
  */
 export function renderRobots(): string {
+  const aiRules = AI_CRAWLERS.map((agent) => `User-agent: ${agent}\nAllow: /\n`).join('\n');
+
   return `# ${SITE_NAME} — ${SITE_DESCRIPTION}
+
 User-agent: *
 Allow: /
 
@@ -83,6 +118,10 @@ Disallow: /embed.html
 # Query strings are deep links into the app; every one renders the same shell.
 Disallow: /*?
 
+# Assistants and answer engines are welcome. This site has no advertising to
+# protect, and an accurate cited answer is worth more to it than a click.
+# Machine-readable summaries live at /llms.txt and /llms-full.txt.
+${aiRules}
 Sitemap: ${SITE_ORIGIN}/sitemap-index.xml
 `;
 }
@@ -97,7 +136,8 @@ Sitemap: ${SITE_ORIGIN}/sitemap-index.xml
 export function renderFeed(lastmod = buildDate()): string {
   const pubDate = new Date(`${lastmod}T00:00:00Z`).toUTCString();
 
-  const items = SEO_PAGES.filter((page) => page.group !== 'core' || page.path.endsWith('-viewer'))
+  // Articles and the format pages: the things worth telling a subscriber about.
+  const items = SEO_PAGES.filter((page) => page.group === 'blog' || page.path.endsWith('-viewer'))
     .map(
       (page) => `    <item>
       <title>${xmlEscape(page.h1)}</title>

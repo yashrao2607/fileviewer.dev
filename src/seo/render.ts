@@ -7,9 +7,17 @@ import {
   organizationSchema,
   serialiseJsonLd,
   softwareApplicationSchema,
+  speakableSchema,
   webSiteSchema,
 } from './schema';
-import { absoluteUrl, buildDate, DEFAULT_MAX_FILE_SIZE_MB, SITE_NAME, SITE_ORIGIN } from './site';
+import {
+  absoluteUrl,
+  buildDate,
+  DEFAULT_MAX_FILE_SIZE_MB,
+  SITE_NAME,
+  SITE_ORIGIN,
+  verificationTokens,
+} from './site';
 import { PAGE_STYLES } from './styles';
 import type { Block, SeoPage } from './types';
 
@@ -34,11 +42,20 @@ function escapeAttribute(value: string): string {
   return escapeHtml(value);
 }
 
-/** Turn `*emphasis*` and `` `code` `` into markup, escaping everything else. */
+/**
+ * A deliberately tiny markdown subset: code spans, bold, and links.
+ *
+ * The text is escaped *first*, so no authored string can introduce markup; the
+ * replacements then run over already-safe text. Link targets are restricted to
+ * site-relative paths — an authored `javascript:` or off-site URL is left as
+ * plain text rather than becoming an anchor, so a content file can never
+ * introduce a scheme this page does not intend.
+ */
 function inline(text: string): string {
   return escapeHtml(text)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\((\/[a-z0-9/?=&-]*)\)/gi, '<a href="$2">$1</a>');
 }
 
 function renderBlock(block: Block): string {
@@ -48,14 +65,17 @@ function renderBlock(block: Block): string {
 
     case 'heading': {
       const id = block.id ? ` id="${escapeAttribute(block.id)}"` : '';
-      return `<h2${id}>${escapeHtml(block.text)}</h2>`;
+      const level = block.level ?? 2;
+      return `<h${level}${id}>${escapeHtml(block.text)}</h${level}>`;
     }
 
     case 'paragraph':
       return `<p>${inline(block.text)}</p>`;
 
-    case 'list':
-      return `<ul>${block.items.map((item) => `<li>${inline(item)}</li>`).join('')}</ul>`;
+    case 'list': {
+      const tag = block.ordered ? 'ol' : 'ul';
+      return `<${tag}>${block.items.map((item) => `<li>${inline(item)}</li>`).join('')}</${tag}>`;
+    }
 
     case 'steps':
       return `<dl class="steps">${block.items
@@ -81,6 +101,11 @@ function renderBlock(block: Block): string {
 
     case 'note':
       return `<aside class="note">${inline(block.text)}</aside>`;
+
+    case 'quote': {
+      const cite = block.cite ? `<footer>— ${escapeHtml(block.cite)}</footer>` : '';
+      return `<blockquote><p>${inline(block.text)}</p>${cite}</blockquote>`;
+    }
 
     case 'cta':
       return `<p class="cta"><a class="button" href="${escapeAttribute(block.href)}">${escapeHtml(
@@ -126,9 +151,51 @@ function renderBreadcrumb(page: SeoPage): string {
   return `<nav class="breadcrumb" aria-label="Breadcrumb"><ol>${items}</ol></nav>`;
 }
 
+/**
+ * Publication line for an article.
+ *
+ * Both dates are shown because they answer different questions: when it was
+ * written, and whether anyone has looked at it since. The credential line is
+ * what turns an assertion into a sourced one — first-hand experience is only a
+ * ranking signal, and only worth a reader's trust, if it is stated.
+ */
+function renderByline(page: SeoPage): string {
+  if (!page.article) return '';
+
+  const reviewed = buildDate();
+  const reading = page.readingMinutes
+    ? ` <span class="dot" aria-hidden="true">·</span> ${page.readingMinutes} min read`
+    : '';
+
+  const credentials = page.article.credentials
+    ? `<p class="credentials">${inline(page.article.credentials)}</p>`
+    : '';
+
+  return `<div class="byline">
+        <p><time datetime="${escapeAttribute(page.article.published)}">Published ${escapeHtml(
+          formatDate(page.article.published),
+        )}</time> <span class="dot" aria-hidden="true">·</span> <time datetime="${escapeAttribute(
+          reviewed,
+        )}">reviewed ${escapeHtml(formatDate(reviewed))}</time>${reading}</p>
+        ${credentials}
+      </div>`;
+}
+
+/** `2026-07-29` as `29 July 2026`. */
+function formatDate(iso: string): string {
+  const date = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 /** Every JSON-LD node a page emits. */
 export function schemaFor(page: SeoPage): JsonLd[] {
-  const nodes: JsonLd[] = [breadcrumbSchema(page.breadcrumb)];
+  const nodes: JsonLd[] = [breadcrumbSchema(page.breadcrumb), speakableSchema(page.path)];
 
   if (page.path === '/') {
     nodes.push(organizationSchema(), webSiteSchema());
@@ -140,19 +207,22 @@ export function schemaFor(page: SeoPage): JsonLd[] {
     nodes.push(howToSchema(page.howTo.name, page.howTo.description, page.howTo.steps));
   }
 
-  if (page.group === 'guide' && page.path !== '/privacy' && page.path !== '/about') {
+  if (page.article) {
     nodes.push(
       articleSchema({
         headline: page.h1,
         description: page.description,
         path: page.path,
-        published: buildDate(),
+        published: page.article.published,
         modified: buildDate(),
       }),
     );
   }
 
-  if (page.group !== 'guide') {
+  // Product pages describe the application; articles describe a subject, and
+  // marking an article up as software is the kind of mismatch that costs a
+  // site its rich results.
+  if (page.group !== 'guide' && page.group !== 'blog') {
     nodes.push(
       softwareApplicationSchema({
         name: `${SITE_NAME} — ${page.h1}`,
@@ -216,7 +286,16 @@ export function renderPage(page: SeoPage, assets: { css?: string } = {}): string
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="alternate" type="application/rss+xml" title="${escapeAttribute(
+      SITE_NAME,
+    )}" href="/feed.xml" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    ${verificationTokens()
+      .map(
+        (token) =>
+          `<meta name="${escapeAttribute(token.name)}" content="${escapeAttribute(token.content)}" />`,
+      )
+      .join('\n    ')}
 
     <!--
       A content page needs no script, so its policy can be far stricter than the
@@ -249,6 +328,7 @@ export function renderPage(page: SeoPage, assets: { css?: string } = {}): string
     <main id="content">
       ${renderBreadcrumb(page)}
       <h1>${escapeHtml(page.h1)}</h1>
+      ${renderByline(page)}
       <p class="answer"><strong>${inline(page.answer)}</strong></p>
       ${body}
       ${renderFaq(page)}

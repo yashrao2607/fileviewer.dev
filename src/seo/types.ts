@@ -3,19 +3,24 @@ import type { FaqEntry, HowToStep, JsonLd } from './schema';
 /** A block of page content. Rendered to static HTML; none of it needs JavaScript. */
 export type Block =
   | { kind: 'lead'; text: string }
-  | { kind: 'heading'; text: string; id?: string }
+  /** A section heading. Level 2 by default; 3 for a subsection of one. */
+  | { kind: 'heading'; text: string; id?: string; level?: 2 | 3 }
   | { kind: 'paragraph'; text: string }
-  | { kind: 'list'; items: string[] }
+  | { kind: 'list'; items: string[]; ordered?: boolean }
   | { kind: 'steps'; items: { name: string; text: string }[] }
   | { kind: 'table'; caption?: string; head: string[]; rows: string[][] }
   | { kind: 'code'; language: string; caption?: string; code: string }
   | { kind: 'note'; text: string }
+  | { kind: 'quote'; text: string; cite?: string }
   | { kind: 'cta'; label: string; href: string; note?: string };
 
 export interface RelatedLink {
   label: string;
   path: string;
 }
+
+/** Which sub-sitemap a page belongs to, and how it is treated. */
+export type PageGroup = 'core' | 'convert' | 'guide' | 'blog';
 
 export interface SeoPage {
   /** Site-relative path, without a trailing slash. `/` is the home page. */
@@ -42,8 +47,29 @@ export interface SeoPage {
   /** Sitemap priority, 0–1. */
   priority: number;
   changefreq: 'daily' | 'weekly' | 'monthly' | 'yearly';
-  /** Which sub-sitemap this page belongs to. */
-  group: 'core' | 'convert' | 'guide';
+  group: PageGroup;
   /** Deep link into the app, e.g. `/?format=json&view=tree`. */
   appHref: string;
+  /**
+   * Reading time in minutes, shown on long articles.
+   *
+   * Stated rather than computed at render time so it appears in the page model
+   * a test can check, and so an author can correct an estimate the word count
+   * gets wrong — a page dense with code reads slower than its length suggests.
+   */
+  readingMinutes?: number;
+  /**
+   * Set on pages that are articles rather than product pages.
+   *
+   * Drives `Article` structured data and the "last reviewed" line. Content that
+   * makes claims about a moving target needs a visible date; a page describing
+   * a stable feature does not, and stamping one on it only invites a staleness
+   * signal it has not earned.
+   */
+  article?: {
+    /** ISO date, `YYYY-MM-DD`. */
+    published: string;
+    /** A one-line statement of who wrote it and why they would know. */
+    credentials?: string;
+  };
 }

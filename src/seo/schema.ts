@@ -5,6 +5,7 @@ import {
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_ORIGIN,
+  sameAsProfiles,
 } from './site';
 
 /** A JSON-LD node. Loose by design — schema.org shapes vary per type. */
@@ -46,6 +47,7 @@ export function organizationSchema(): JsonLd {
       height: 512,
     },
     description: SITE_DESCRIPTION,
+    ...(sameAsProfiles().length > 0 ? { sameAs: sameAsProfiles() } : {}),
   };
 }
 
@@ -189,4 +191,26 @@ export function serialiseJsonLd(nodes: readonly JsonLd[]): string {
     .map((node) => JSON.stringify(node).replace(/</g, '\\u003c'))
     .map((json) => `<script type="application/ld+json">${json}</script>`)
     .join('\n    ');
+}
+
+/**
+ * Which parts of the page are the answer.
+ *
+ * `speakable` was specified for voice assistants reading a result aloud, and
+ * the same question it answers — "if you could only take two elements from this
+ * page, which are the ones worth quoting?" — is the one an answer engine is
+ * asking. Pointing it at the direct answer and the questions is a cheap, honest
+ * signal, and it costs nothing where it is ignored.
+ */
+export function speakableSchema(path: string): JsonLd {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': absoluteUrl(path),
+    url: absoluteUrl(path),
+    speakable: {
+      '@type': 'SpeakableSpecification',
+      cssSelector: ['.answer', '.qa'],
+    },
+  };
 }

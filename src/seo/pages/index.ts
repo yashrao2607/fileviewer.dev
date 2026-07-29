@@ -1,5 +1,7 @@
 import type { SeoPage } from '../types';
+import { BLOG_PAGES } from './blog';
 import { CONVERSION_PAGES } from './conversions';
+import { EXTRA_TOOL_PAGES } from './extraTools';
 import { FORMAT_PAGES } from './formats';
 import { GUIDE_PAGES } from './guides';
 import { TOOL_PAGES } from './tools';
@@ -14,7 +16,9 @@ export const SEO_PAGES: SeoPage[] = [
   ...FORMAT_PAGES,
   ...CONVERSION_PAGES,
   ...TOOL_PAGES,
+  ...EXTRA_TOOL_PAGES,
   ...GUIDE_PAGES,
+  ...BLOG_PAGES,
 ];
 
 export interface SitemapEntry {
@@ -35,4 +39,4 @@ export const SITEMAP_ENTRIES: SitemapEntry[] = [
   })),
 ];
 
-export { CONVERSION_PAGES, FORMAT_PAGES, GUIDE_PAGES, TOOL_PAGES };
+export { BLOG_PAGES, CONVERSION_PAGES, EXTRA_TOOL_PAGES, FORMAT_PAGES, GUIDE_PAGES, TOOL_PAGES };

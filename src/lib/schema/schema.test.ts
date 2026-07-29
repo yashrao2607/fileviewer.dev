@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+
 import {
   generateSchema,
   parseDataForSchema,
@@ -143,7 +144,11 @@ describe('validateAgainstSchema', () => {
   });
 
   it('treats an empty schema as nothing to check', async () => {
-    const result = await validateAgainstSchema({ content: DATA, format: 'json', schemaText: '  ' });
+    const result = await validateAgainstSchema({
+      content: DATA,
+      format: 'json',
+      schemaText: '  ',
+    });
 
     expect(result.valid).toBe(true);
     expect(result.errors).toHaveLength(0);

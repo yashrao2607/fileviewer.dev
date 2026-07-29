@@ -57,6 +57,38 @@ export const PROMISES = {
   free: 'Free, with no signup, no watermark and no usage limit.',
 } as const;
 
+/**
+ * Profiles that are demonstrably the same entity.
+ *
+ * `sameAs` is how a search engine connects this domain to a project it has
+ * seen elsewhere, which is what turns a set of pages into a recognised entity
+ * rather than an unattributed site. Read from the environment because the
+ * repository URL belongs to a deployment, and a wrong one is worse than none:
+ * an unverifiable claim of identity is exactly what the trust signals exist to
+ * filter out.
+ */
+export function sameAsProfiles(): string[] {
+  const repository = process.env.VITE_REPOSITORY_URL?.trim();
+  return repository ? [repository] : [];
+}
+
+/**
+ * Ownership tokens for search consoles.
+ *
+ * Each is a value the console gives you and expects to find in a meta tag.
+ * They are not secrets — they are public by design — but they are per-property,
+ * so they come from the environment rather than the source.
+ */
+export function verificationTokens(): { name: string; content: string }[] {
+  const tokens: { name: string; content: string }[] = [
+    { name: 'google-site-verification', content: process.env.VITE_GOOGLE_VERIFICATION ?? '' },
+    { name: 'msvalidate.01', content: process.env.VITE_BING_VERIFICATION ?? '' },
+    { name: 'yandex-verification', content: process.env.VITE_YANDEX_VERIFICATION ?? '' },
+  ];
+
+  return tokens.filter((token) => token.content.trim().length > 0);
+}
+
 /** Absolute URL for a site-relative path. */
 export function absoluteUrl(path: string): string {
   if (path.startsWith('http')) return path;
