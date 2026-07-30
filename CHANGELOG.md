@@ -37,6 +37,9 @@ All notable changes to this project are documented here. The format follows
 - An internal-linking test that fails on any page reachable only from the sitemap, on a
   link to a page that does not exist, and on a page that links to itself. It found four
   orphans on first run
+- A real `404.html`, styled like the content pages, `noindex, follow`, linking to
+  every tool. The build has no catch-all rewrite by design, so a typo genuinely
+  404s and visitors do reach it
 - OpenSearch description, linked from every page, so a browser can offer the site as a
   search provider — the thing this app competes with is a bookmark, and that removes the
   step where someone has to remember the domain
@@ -59,6 +62,24 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The converter emitted invalid XML.** A key that is not a legal XML Name —
+  `2024 total` from a CSV header, `max size` from a table heading — was written
+  straight into an element, producing `<2024 total>`, which no parser accepts.
+  The conversion matrix had claimed for some time that such headers "are
+  rewritten"; they were not. Names are now coerced (`<_2024_total>`) and every
+  substitution is reported, because a field renamed silently fails validation
+  somewhere the user is not
+- **XML could not be converted to CSV or Markdown at all.** XML requires a root
+  element, so `<rows><row/><row/></rows>` parses to `{rows: {row: [...]}}` — and
+  the table reader only looked at the top level, found one key, and gave up. CSV
+  errored outright and Markdown fell back to a fenced JSON block. Since that is
+  the shape every real XML export takes, the documented "flat list of repeated
+  elements converts cleanly" was false for all of them. The reader now looks
+  through single-key wrappers, which also gives XML files a working Table view
+- **YAML merge keys were not merged.** `<<: *defaults` survived as a literal
+  `"<<"` key in the output instead of being resolved, so a converted document
+  had a key no consumer expects — while the matrix claimed anchors were expanded
+  and the conversion lossless. The parser now runs with `merge: true`
 - **The offline claim was false.** The service worker precached entry chunks
   only, but the entry statically imports react, the runtime and a dozen shared
   chunks — none of them entries. A reload with no network served the document
@@ -93,6 +114,24 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **The twenty conversion pages were near-duplicates of each other.** Measured
+  with five-word shingles, 99 of the 861 pairings scored above 0.5 similarity and
+  the worst pair hit 0.695: the steps, three of four FAQ answers and the privacy
+  paragraph were word-identical across all twenty, and half the pairs had no
+  pair-specific text at all. That is the shape Google's scaled-content-abuse
+  policy describes, and the exposure was 20 of 42 pages rather than one. Each
+  pair now has its own reason-to-exist, its own technical caveats, its own
+  question, format-specific loading advice, and a worked example. **No pair now
+  exceeds 0.39, none exceeds 0.45 in the test that enforces it, and median page
+  depth rose from 565 to 662 words**
+- The worked examples are held as data and **checked against the real
+  `convert()` on every test run** — the input, and the output the converter
+  actually produces. Writing them is what surfaced the three conversion bugs
+  above: an example cannot be written honestly for behaviour that is broken
+- Sitemap `lastmod` is now taken from git per source file rather than being the
+  build date on all 42 pages. An identical timestamp that moves on every deploy
+  is the pattern a crawler learns to ignore. Falls back to the build date when
+  the history is too shallow to answer
 - **Renamed to File Viewer.** The brand name is now `File Viewer` everywhere it
   is read; `fileview.dev` remains the domain and is used wherever the copy means
   the address rather than the product. Technical identifiers — the embed's

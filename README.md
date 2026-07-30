@@ -347,6 +347,13 @@ Each page marks its direct answer and its questions with the selectors its `spea
 structured data names, and a test asserts those selectors actually match something. Schema
 that points at markup the page does not contain is worse than emitting none.
 
+**No two pages read alike.** The conversion pages are generated from the format
+matrix, which makes twenty near-identical documents the default outcome — and it
+happened: 99 pairings once exceeded 0.5 five-word-shingle similarity. Each pair
+now carries its own context, caveats, question and worked example, and a test
+fails above 0.45. The examples are verified against the real converter on every
+run, so a page cannot describe behaviour the tool does not have.
+
 ### Brand assets
 
 `public/logo.svg` is the source. The favicon is a deliberately simpler cut of the

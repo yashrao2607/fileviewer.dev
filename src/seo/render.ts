@@ -296,7 +296,7 @@ export function renderPage(page: SeoPage, assets: { css?: string } = {}): string
     <meta name="twitter:description" content="${escapeAttribute(page.description)}" />
     <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png" />
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="search" type="application/opensearchdescription+xml"
@@ -402,7 +402,7 @@ export function render404(): string {
       SITE_NAME,
     )} tool is listed here." />
     <meta name="robots" content="noindex, follow" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
