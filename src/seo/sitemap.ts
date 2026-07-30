@@ -45,7 +45,23 @@ const GROUP_SOURCES: Record<SitemapGroup, string[]> = {
  * shallow to answer — a common CI default, and a wrong-but-plausible date would
  * be worse than the one we can defend.
  */
+const lastmodCache = new Map<SitemapGroup, string>();
+
 function groupLastmod(group: SitemapGroup, fallback: string): string {
+  // Memoised because this shells out, and `renderSitemap` is called repeatedly —
+  // four times by the build, many more by the tests. Uncached, each call spawned
+  // up to three `git log` processes, which under coverage instrumentation was
+  // slow enough to time the suite out. A commit cannot land mid-build, so one
+  // lookup per group per process is not just cheaper but strictly correct.
+  const cached = lastmodCache.get(group);
+  if (cached !== undefined) return cached;
+
+  const resolved = readGroupLastmod(group, fallback);
+  lastmodCache.set(group, resolved);
+  return resolved;
+}
+
+function readGroupLastmod(group: SitemapGroup, fallback: string): string {
   try {
     const dates = GROUP_SOURCES[group].map((path) =>
       execFileSync('git', ['log', '-1', '--format=%cs', '--', path], {

@@ -28,6 +28,10 @@ export default defineConfig({
      * instrumentation overhead from being reported as a defect.
      */
     testTimeout: 20_000,
+    // Hooks default to 10s, which is tight for a `beforeAll` that parses a large
+    // fixture while coverage instrumentation is active — it timed out on a
+    // loaded machine while the test bodies themselves were fine.
+    hookTimeout: 30_000,
 
     /**
      * Cap the worker pool.
