@@ -9,6 +9,7 @@ import type { ThemeMode } from '@/types/settings';
 import { InstallPrompt } from '../pwa/ConnectionStatus';
 import { Kbd } from '../ui/Kbd';
 import { Tooltip } from '../ui/Tooltip';
+import { BrandMark } from './BrandMark';
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: 'Light', icon: Sun },
@@ -109,13 +110,11 @@ export function TopBar() {
         <PanelLeft className="h-4 w-4" aria-hidden="true" />
       </IconButton>
 
-      <div className="flex shrink-0 items-center gap-2 select-none">
+      <div className="flex shrink-0 items-center gap-1.5 select-none">
         {/* Decorative: the adjacent text already names the app, so announcing
             the mark too would just repeat it to a screen reader. */}
-        <img src="/logo.svg" alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
-        {/* The name is hidden on a phone, not shrunk: the palette trigger needs
-            that width more than a second copy of the app's own name does. */}
-        <span className="hidden text-sm font-semibold tracking-tight text-primary sm:inline">
+        <BrandMark className="h-[19px] w-[19px] shrink-0 text-accent" />
+        <span className="text-sm font-semibold tracking-tight whitespace-nowrap text-primary">
           {APP_NAME}
         </span>
       </div>
