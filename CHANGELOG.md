@@ -37,6 +37,16 @@ All notable changes to this project are documented here. The format follows
 - An internal-linking test that fails on any page reachable only from the sitemap, on a
   link to a page that does not exist, and on a page that links to itself. It found four
   orphans on first run
+- OpenSearch description, linked from every page, so a browser can offer the site as a
+  search provider — the thing this app competes with is a bookmark, and that removes the
+  step where someone has to remember the domain
+- `/.well-known/security.txt` (RFC 9116), emitted only when `SECURITY_CONTACT` is set
+  rather than shipping a placeholder address that bounces
+- A 1200x630 social card, generated from the logo, with `og:image:width`/`height`/`alt`
+- `e2e/privacy.spec.ts` — the privacy claim as five tests: no request carries file
+  content, no third-party origin is contacted at all, a file parses with the network cut,
+  the shell survives an offline reload, and a fetched view stays usable offline. The
+  third-party test is what caught the Google Fonts dependency
 - Structured data on every page: `BreadcrumbList` and `SoftwareApplication` throughout,
   `FAQPage` where the page shows questions, `HowTo` where it shows steps. A test asserts
   markup is emitted *only* when the page genuinely shows that content
@@ -49,6 +59,25 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The offline claim was false.** The service worker precached entry chunks
+  only, but the entry statically imports react, the runtime and a dozen shared
+  chunks — none of them entries. A reload with no network served the document
+  from cache and 404'd everything else, so the app rendered a blank page while
+  `serviceWorker.ready` still resolved and everything looked installed. The
+  manifest now walks the static import graph (11 cached URLs became 45)
+- **Cache lookups missed every hashed asset offline.** Static hosts answer with
+  `Vary: Origin`; the precache is filled by `cache.addAll`, whose requests carry
+  no `Origin` header, but `index.html` loads its modules with `crossorigin`, so
+  those requests do. A `Vary`-respecting `caches.match` therefore never matched.
+  Only visible offline — online, the fetch after the miss quietly succeeded
+- **Fonts came from Google's CDN.** Inter and JetBrains Mono were fetched from
+  `fonts.googleapis.com`, handing every visitor's IP and User-Agent to a third
+  party on each page load, on a site whose entire claim is that nothing leaves
+  the device. Both families are now bundled (`@fontsource-variable/*`), and the
+  CSP no longer allows either Google origin
+- `og:image` pointed at a 512px square app icon in a `summary_large_image` slot,
+  which centre-crops to a letterbox slice of the logo with no words in it — and
+  `index.html` referenced an `/og-image.png` that did not exist
 - JSON Schema validation was silently limited to draft-07. Ajv ships one build per draft
   family and its default export is draft-07 only, so a `2020-12` schema was validated
   against the wrong metaschema rather than rejected. `src/lib/schema/ajvLoader.ts` now
@@ -64,6 +93,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Renamed to File Viewer.** The brand name is now `File Viewer` everywhere it
+  is read; `fileview.dev` remains the domain and is used wherever the copy means
+  the address rather than the product. Technical identifiers — the embed's
+  postMessage protocol, `data-fileview`, theme ids — were deliberately left
+  alone: renaming them breaks the embed API for consumers and gains no brand
+- New logo, drawn as a document with a nested-structure glyph. Icons, the
+  maskable icon and the social card are generated from it by
+  `scripts/generate-brand.mjs`
+- The Playwright web server now builds with `VITE_ENV=production`. The app gates
+  real production behaviour on it — the service worker only registers when
+  `IS_PRODUCTION` — so the suite had been testing a build with the offline layer
+  switched off, and every assertion about it passed for the wrong reason
 - The build is now `appType: 'mpa'`. There is no client-side router, so every path is
   either a real file or a genuine 404 — the previous catch-all rewrite would have returned
   the app shell with a 200 for any typo, which is indexed as a thin page

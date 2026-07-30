@@ -76,7 +76,7 @@ export class FileViewEmbed {
     const iframe = document.createElement('iframe');
 
     iframe.src = this.buildUrl();
-    iframe.title = 'fileview.dev viewer';
+    iframe.title = 'File Viewer';
     iframe.loading = 'lazy';
     iframe.style.width = '100%';
     iframe.style.height = this.config.height ?? DEFAULT_HEIGHT;

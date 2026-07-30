@@ -91,7 +91,7 @@ export const JSON_EDITOR_ALTERNATIVES: SeoPage = {
       text: '**Choose it when** your JSON arrives over HTTP in a browser. **Skip it when** you have a file on disk — and weigh that an extension able to read page content is a real amount of trust.',
     },
 
-    { kind: 'heading', text: 'fileview.dev', id: 'fileview', level: 3 },
+    { kind: 'heading', text: 'File Viewer', id: 'fileview', level: 3 },
     {
       kind: 'paragraph',
       text: 'The tool this site is about, so treat this as an argument rather than a review. It parses in your browser, handles JSON, YAML, XML, CSV and Markdown, and offers nine views including a graph, a structural diff and a chart. It has no ads and no account.',

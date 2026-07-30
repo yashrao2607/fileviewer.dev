@@ -9,11 +9,13 @@ import { homeJsonLd } from './src/seo/home';
 import { renderLlmsFullTxt, renderLlmsTxt } from './src/seo/llms';
 import { SEO_PAGES } from './src/seo/pages';
 import { renderPage } from './src/seo/render';
-import { verificationTokens } from './src/seo/site';
+import { buildDate, verificationTokens } from './src/seo/site';
 import {
   indexNowKey,
   renderFeed,
+  renderOpenSearch,
   renderRobots,
+  renderSecurityTxt,
   renderSitemap,
   renderSitemapIndex,
   SITEMAP_GROUPS,
@@ -71,9 +73,9 @@ function stripUnusedMonacoLanguageServices(): Plugin {
  * ever opens the tree.
  */
 function serviceWorkerPlugin(): Plugin {
-  // Entry chunks and CSS only. Fonts are many and large; precaching all forty
-  // KaTeX faces would make installing the worker cost more than the app, so
-  // they are cached on first use instead.
+  // Fonts are many and large; precaching all forty KaTeX faces would make
+  // installing the worker cost more than the app, so they are cached on first
+  // use instead.
   const SHELL_EXTENSIONS = /\.css$/;
   const STATIC_SHELL = [
     '/',
@@ -81,6 +83,9 @@ function serviceWorkerPlugin(): Plugin {
     '/favicon.svg',
     '/manifest.webmanifest',
     '/icons/icon-192.png',
+    // A blocking classic script in `index.html`; without it the shell boots
+    // with no theme class and flashes the wrong palette.
+    '/theme-bootstrap.js',
   ];
 
   return {
@@ -92,9 +97,37 @@ function serviceWorkerPlugin(): Plugin {
       const template = await readFile(fileURLToPath(templateUrl), 'utf8');
 
       const shell = new Set(STATIC_SHELL);
+
+      /**
+       * Walk an entry chunk's *static* imports, transitively.
+       *
+       * Precaching only `isEntry` chunks is not enough and fails silently: the
+       * entry is one module that immediately `import`s react, the runtime and a
+       * dozen shared chunks, none of which are entries. Offline, the document
+       * and the entry come from the cache, the rest 404, and the app renders a
+       * blank page — while `serviceWorker.ready` still resolves, so everything
+       * looks installed. `e2e/privacy.spec.ts` reloads with the network off to
+       * keep this honest.
+       *
+       * `dynamicImports` are deliberately not followed: those are the per-view
+       * chunks (Monaco, the chart view), which the runtime handler caches on
+       * first use. Pulling them in here would make installing the worker
+       * download the whole app.
+       */
+      const addWithStaticImports = (fileName: string, seen = new Set<string>()) => {
+        if (seen.has(fileName)) return;
+        seen.add(fileName);
+
+        const output = bundle[fileName];
+        if (output?.type !== 'chunk') return;
+
+        shell.add(`/${fileName}`);
+        for (const imported of output.imports) addWithStaticImports(imported, seen);
+      };
+
       for (const [fileName, output] of Object.entries(bundle)) {
-        const isEntryChunk = output.type === 'chunk' && output.isEntry;
-        if (isEntryChunk || SHELL_EXTENSIONS.test(fileName)) shell.add(`/${fileName}`);
+        if (output.type === 'chunk' && output.isEntry) addWithStaticImports(fileName);
+        else if (SHELL_EXTENSIONS.test(fileName)) shell.add(`/${fileName}`);
       }
 
       const manifest = [...shell].sort();
@@ -183,6 +216,23 @@ function seoPagesPlugin(): Plugin {
       // strip navigation out of forty HTML pages to answer one question.
       this.emitFile({ type: 'asset', fileName: 'llms.txt', source: renderLlmsTxt() });
       this.emitFile({ type: 'asset', fileName: 'llms-full.txt', source: renderLlmsFullTxt() });
+
+      // Lets a browser register the app as a search provider.
+      this.emitFile({ type: 'asset', fileName: 'opensearch.xml', source: renderOpenSearch() });
+
+      // RFC 9116 requires an expiry. One year from the build, so a rebuild
+      // renews it and a site left untouched for longer stops asserting a
+      // contact it can no longer promise to read.
+      const expires = new Date(`${buildDate()}T00:00:00Z`);
+      expires.setUTCFullYear(expires.getUTCFullYear() + 1);
+      const securityTxt = renderSecurityTxt(`${expires.toISOString().slice(0, 19)}Z`);
+      if (securityTxt) {
+        this.emitFile({
+          type: 'asset',
+          fileName: '.well-known/security.txt',
+          source: securityTxt,
+        });
+      }
 
       // Proof of ownership for IndexNow, when a key has been configured.
       const key = indexNowKey();

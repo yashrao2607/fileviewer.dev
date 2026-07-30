@@ -42,17 +42,4 @@
   // Suppress theme transitions until the app mounts, so first paint does not
   // cross-fade. Removed by ThemeProvider on the first animation frame.
   root.setAttribute('data-theme-booting', '');
-
-  // Promote the preloaded webfont CSS to a real stylesheet. Doing it here
-  // rather than with an inline `onload` keeps the CSP free of 'unsafe-inline',
-  // and keeps first paint independent of a third-party server.
-  const fontLink = document.querySelector('link[data-font-stylesheet]');
-  if (fontLink) {
-    const apply = () => {
-      fontLink.rel = 'stylesheet';
-    };
-    // If the preload already finished, `load` will not fire again.
-    if (fontLink.sheet) apply();
-    else fontLink.addEventListener('load', apply, { once: true });
-  }
 })();

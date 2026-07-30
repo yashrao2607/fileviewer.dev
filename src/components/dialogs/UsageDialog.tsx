@@ -58,7 +58,7 @@ export function UsageDialog() {
             className="mt-0.5 accent-[var(--accent-primary)]"
           />
           <span>
-            <span className="block text-primary">Count how I use fileview.dev</span>
+            <span className="block text-primary">Count how I use File Viewer</span>
             <span className="block text-tertiary">
               Formats, views and timings — never filenames or file contents, and never sent
               anywhere. Off by default.

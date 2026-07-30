@@ -301,6 +301,8 @@ files with no JavaScript at all.
 | HTML renderer | `src/seo/render.ts` |
 | Sitemaps, robots.txt, RSS, IndexNow | `src/seo/sitemap.ts` |
 | `llms.txt` / `llms-full.txt` | `src/seo/llms.ts` |
+| OpenSearch, `security.txt` | `src/seo/sitemap.ts` |
+| Logo, icons, social card | `public/logo.svg` + `scripts/generate-brand.mjs` |
 | Facts, claims and env-driven tokens | `src/seo/site.ts` |
 | Build wiring | `seoPagesPlugin` in `vite.config.ts` |
 | IndexNow submission | `scripts/submit-indexnow.mjs` (`pnpm seo:submit`) |
@@ -344,6 +346,20 @@ those are the claims this kind of tool gets confidently wrong when summarised.
 Each page marks its direct answer and its questions with the selectors its `speakable`
 structured data names, and a test asserts those selectors actually match something. Schema
 that points at markup the page does not contain is worse than emitting none.
+
+### Brand assets
+
+`public/logo.svg` is the source. The favicon is a deliberately simpler cut of the
+same mark — at 16px the logo's three 2.6-unit rules fall under one device pixel
+each and turn to grey mush — and everything raster is generated:
+
+```bash
+node scripts/generate-brand.mjs   # icons, maskable icon, 1200x630 social card
+```
+
+Rendering goes through the Chromium that Playwright already installs, so there is
+no native image dependency, and Inter is inlined as a data URI so the committed
+PNGs do not depend on whose machine built them.
 
 ### Indexing
 

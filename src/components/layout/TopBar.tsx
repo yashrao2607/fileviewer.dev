@@ -109,11 +109,15 @@ export function TopBar() {
         <PanelLeft className="h-4 w-4" aria-hidden="true" />
       </IconButton>
 
-      <div className="flex shrink-0 items-center gap-1.5 select-none">
-        <span className="text-sm font-semibold tracking-tight text-primary">
-          {APP_NAME.replace('.dev', '')}
+      <div className="flex shrink-0 items-center gap-2 select-none">
+        {/* Decorative: the adjacent text already names the app, so announcing
+            the mark too would just repeat it to a screen reader. */}
+        <img src="/logo.svg" alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
+        {/* The name is hidden on a phone, not shrunk: the palette trigger needs
+            that width more than a second copy of the app's own name does. */}
+        <span className="hidden text-sm font-semibold tracking-tight text-primary sm:inline">
+          {APP_NAME}
         </span>
-        <span className="text-sm font-semibold text-accent">.dev</span>
       </div>
 
       {/* Command palette trigger — doubles as the discoverability hint for ⌘K */}

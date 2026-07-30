@@ -278,14 +278,29 @@ export function renderPage(page: SeoPage, assets: { css?: string } = {}): string
     <meta property="og:url" content="${escapeAttribute(canonical)}" />
     <meta property="og:title" content="${escapeAttribute(page.title)}" />
     <meta property="og:description" content="${escapeAttribute(page.description)}" />
-    <meta property="og:image" content="${SITE_ORIGIN}/icons/icon-512.png" />
-    <meta name="twitter:card" content="summary" />
+    <!--
+      The 1200x630 card, not the app icon. A square image in a
+      summary_large_image slot is centre-cropped to a letterbox, which on a
+      512px icon means a slice of the middle of the logo and no words at all.
+      Dimensions are declared so the preview reserves the right box before the
+      image arrives.
+    -->
+    <meta property="og:image" content="${SITE_ORIGIN}/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${escapeAttribute(
+      `${SITE_NAME} — view, convert and validate files in your browser`,
+    )}" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeAttribute(page.title)}" />
     <meta name="twitter:description" content="${escapeAttribute(page.description)}" />
+    <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png" />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="search" type="application/opensearchdescription+xml"
+      title="${escapeAttribute(SITE_NAME)}" href="/opensearch.xml" />
     <link rel="alternate" type="application/rss+xml" title="${escapeAttribute(
       SITE_NAME,
     )}" href="/feed.xml" />

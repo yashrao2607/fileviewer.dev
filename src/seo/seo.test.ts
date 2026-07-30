@@ -17,7 +17,9 @@ import {
 import {
   indexNowKey,
   renderFeed,
+  renderOpenSearch,
   renderRobots,
+  renderSecurityTxt,
   renderSitemap,
   renderSitemapIndex,
   SITEMAP_GROUPS,
@@ -680,5 +682,84 @@ describe('documented counts', () => {
     const quoted = text.match(/\*\*(\d+) static content pages\*\*/);
     expect(quoted, `${file} should quote a page count`).not.toBeNull();
     expect(Number(quoted?.[1]), file).toBe(SEO_PAGES.length);
+  });
+});
+
+describe('discovery files', () => {
+  it('describes the site as a search provider in valid OpenSearch XML', () => {
+    const xml = renderOpenSearch();
+
+    expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+    expect(xml).toContain('xmlns="http://a9.com/-/spec/opensearch/1.1/"');
+    // A ShortName over 16 characters is rejected outright by the spec.
+    const shortName = xml.match(/<ShortName>([^<]*)<\/ShortName>/)?.[1] ?? '';
+    expect(shortName.length).toBeGreaterThan(0);
+    expect(shortName.length).toBeLessThanOrEqual(16);
+    expect(xml).toContain('{searchTerms}');
+  });
+
+  describe('security.txt', () => {
+    const saved = process.env.SECURITY_CONTACT;
+
+    afterEach(() => {
+      if (saved === undefined) delete process.env.SECURITY_CONTACT;
+      else process.env.SECURITY_CONTACT = saved;
+    });
+
+    it('emits nothing rather than a placeholder when no contact is configured', () => {
+      delete process.env.SECURITY_CONTACT;
+
+      expect(renderSecurityTxt('2027-01-01T00:00:00Z')).toBeNull();
+    });
+
+    it('adds the scheme a bare address is missing, because the spec requires a URI', () => {
+      process.env.SECURITY_CONTACT = 'security@example.test';
+
+      expect(renderSecurityTxt('2027-01-01T00:00:00Z')).toContain(
+        'Contact: mailto:security@example.test',
+      );
+    });
+
+    it('leaves an address that already has a scheme alone', () => {
+      process.env.SECURITY_CONTACT = 'https://example.test/report';
+
+      const text = renderSecurityTxt('2027-01-01T00:00:00Z');
+      expect(text).toContain('Contact: https://example.test/report');
+      expect(text).not.toContain('mailto:https');
+    });
+
+    it('carries the Expires field the RFC makes mandatory', () => {
+      process.env.SECURITY_CONTACT = 'security@example.test';
+
+      expect(renderSecurityTxt('2027-01-01T00:00:00Z')).toContain('Expires: 2027-01-01T00:00:00Z');
+    });
+  });
+
+  /**
+   * A social card is the one asset whose failure is invisible locally: the page
+   * looks fine, and only a share preview shows the broken image. So the paths in
+   * the markup are checked against what is on disk.
+   */
+  it('points og:image and the icons at files that exist', async () => {
+    const { access } = await import('node:fs/promises');
+    const { join } = await import('node:path');
+
+    const html = renderPage(SEO_PAGES[0] as (typeof SEO_PAGES)[number]);
+    // Only the assets that ship from `public/`. The XML files — sitemaps, the
+    // feed, opensearch.xml — are emitted by the build and are not on disk here.
+    const referenced = [
+      ...html.matchAll(
+        /(?:content|href)="(?:https:\/\/[^/]+)?(\/[^"]+\.(?:png|svg|webmanifest))"/g,
+      ),
+    ].map((match) => match[1] as string);
+
+    expect(referenced.length).toBeGreaterThan(0);
+
+    for (const path of new Set(referenced)) {
+      await expect(
+        access(join(process.cwd(), 'public', path)),
+        `public${path} is referenced but missing`,
+      ).resolves.toBeUndefined();
+    }
   });
 });

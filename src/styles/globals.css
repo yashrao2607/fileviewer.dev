@@ -1,5 +1,15 @@
 @import 'tailwindcss';
 
+/* Fonts are bundled, not fetched.
+   Google's font CDN would hand every visitor's IP and User-Agent to a third
+   party on each page load, which contradicts the one claim this app makes
+   everywhere — and an app that promises to work offline cannot depend on
+   someone else's origin for its own text. `e2e/privacy.spec.ts` fails on any
+   third-party request, so this cannot regress silently.
+   Variable faces: one file per family covers every weight the UI uses. */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
 /* Tailwind v4 needs an explicit signal that `.dark` is a variant selector,
    because the theme class is applied to <html> by our own bootstrap script. */
 @custom-variant dark (&:where(.dark, .dark *));

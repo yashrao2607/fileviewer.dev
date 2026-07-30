@@ -36,7 +36,7 @@ export const GUIDE_PAGES: SeoPage[] = [
       {
         kind: 'table',
         caption: 'The criteria that actually vary, and where fileview.dev stands',
-        head: ['Criterion', 'Why it matters', 'fileview.dev'],
+        head: ['Criterion', 'Why it matters', 'File Viewer'],
         rows: [
           [
             'Uploads your file',
@@ -245,7 +245,7 @@ export const GUIDE_PAGES: SeoPage[] = [
     title: 'About fileview.dev — Why It Exists and How It Is Built',
     description:
       'Why a file viewer that never uploads anything, what it is built with, and the design decisions behind it.',
-    h1: 'About fileview.dev',
+    h1: 'About File Viewer',
     answer:
       'fileview.dev is a file viewer for JSON, YAML, XML, CSV and Markdown that runs entirely in your browser, built because the common alternative — pasting a config file into a website that uploads it — is a habit worth replacing.',
     breadcrumb: [

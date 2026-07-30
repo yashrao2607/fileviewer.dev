@@ -2,7 +2,10 @@ import type { FileFormat, FormatDescriptor } from '@/types/file';
 import type { Settings } from '@/types/settings';
 import type { ViewDescriptor, ViewMode } from '@/types/view';
 
-export const APP_NAME = 'fileview.dev';
+export const APP_NAME = 'File Viewer';
+
+/** The domain, for the places that genuinely mean the host and not the brand. */
+export const APP_DOMAIN = 'fileview.dev';
 export const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '0.1.0';
 export const APP_ENV = import.meta.env.VITE_ENV ?? 'development';
 export const IS_PRODUCTION = APP_ENV === 'production';

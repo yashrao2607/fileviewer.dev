@@ -7,7 +7,10 @@
  */
 
 export const SITE_ORIGIN = 'https://fileview.dev';
-export const SITE_NAME = 'fileview.dev';
+export const SITE_NAME = 'File Viewer';
+
+/** The host, for copy that refers to the address rather than the product. */
+export const SITE_DOMAIN = 'fileview.dev';
 
 export const SITE_TAGLINE = 'One viewer for JSON, YAML, XML, CSV and Markdown';
 

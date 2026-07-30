@@ -190,3 +190,56 @@ export function indexNowKey(): string | null {
 
   return key;
 }
+
+/**
+ * An OpenSearch description, so a browser can offer the site as a search engine.
+ *
+ * Chrome and Firefox both read this and let someone type a keyword in the
+ * address bar to jump straight into a view. It matters here for a reason
+ * specific to this app: the thing it competes with is a bookmark, and a browser
+ * that treats it as a search provider removes the step where someone has to
+ * remember the domain at all.
+ *
+ * `Url` points at the app rather than a results page, because there is nothing
+ * to search server-side — the template hands the term to the command palette.
+ */
+export function renderOpenSearch(): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>${xmlEscape(SITE_NAME)}</ShortName>
+  <Description>${xmlEscape(SITE_DESCRIPTION)}</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Image width="48" height="48" type="image/svg+xml">${SITE_ORIGIN}/favicon.svg</Image>
+  <Url type="text/html" method="get" template="${SITE_ORIGIN}/?q={searchTerms}" />
+  <moz:SearchForm xmlns:moz="http://www.mozilla.org/2006/browser/search/">${SITE_ORIGIN}/</moz:SearchForm>
+</OpenSearchDescription>
+`;
+}
+
+/**
+ * `security.txt` — RFC 9116.
+ *
+ * Named in the RFC's own location, `/.well-known/`. It is a trust signal that
+ * costs one file: a site that says where to report a problem is a site that
+ * expects to be told. The expiry is required by the spec and deliberately
+ * short — a stale contact address is worse than none, so it has to be renewed
+ * rather than forgotten.
+ *
+ * `Contact` is read from the environment because it belongs to whoever runs the
+ * deployment; the build emits nothing when it is unset, rather than shipping a
+ * placeholder that bounces.
+ */
+export function renderSecurityTxt(expiresIso: string): string | null {
+  const contact = process.env.SECURITY_CONTACT?.trim();
+  if (!contact) return null;
+
+  // A bare address is the common mistake; the spec requires a URI scheme.
+  const uri = /^(mailto:|https:)/.test(contact) ? contact : `mailto:${contact}`;
+
+  return `Contact: ${uri}
+Expires: ${expiresIso}
+Preferred-Languages: en
+Canonical: ${SITE_ORIGIN}/.well-known/security.txt
+Policy: ${SITE_ORIGIN}/privacy
+`;
+}

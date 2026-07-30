@@ -1,25 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="File Viewer">
+  <title>File Viewer</title>
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#7c6cf7" />
-      <stop offset="100%" stop-color="#5b4ddb" />
+    <linearGradient id="fv-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8B7BFF" />
+      <stop offset="55%" stop-color="#6B58F0" />
+      <stop offset="100%" stop-color="#4A37C8" />
     </linearGradient>
   </defs>
-  <rect width="32" height="32" rx="8" fill="url(#g)" />
+
+  <rect width="48" height="48" rx="11" fill="url(#fv-tile)" />
+
+  <!--
+    Deliberately simpler than logo.svg: at 16px a tab icon is nine pixels of
+    document, and the logo's three 2.6-unit rules land under one device pixel
+    each — they turn to grey mush rather than reading as structure. Two heavier
+    rules and a larger document keep the silhouette identifiable instead.
+  -->
   <path
-    d="M12.5 9.5c-2 0-2.6 1-2.6 2.6v1.6c0 1.2-.6 1.8-1.7 1.8v1c1.1 0 1.7.6 1.7 1.8v1.6c0 1.6.6 2.6 2.6 2.6"
-    fill="none"
-    stroke="#fff"
-    stroke-width="1.9"
-    stroke-linecap="round"
-    stroke-linejoin="round"
+    d="M15 9 H27.5 L36 17.5 V36 A3 3 0 0 1 33 39 H15 A3 3 0 0 1 12 36 V12 A3 3 0 0 1 15 9 Z"
+    fill="#fff"
   />
-  <path
-    d="M19.5 9.5c2 0 2.6 1 2.6 2.6v1.6c0 1.2.6 1.8 1.7 1.8v1c-1.1 0-1.7.6-1.7 1.8v1.6c0 1.6-.6 2.6-2.6 2.6"
-    fill="none"
-    stroke="#fff"
-    stroke-width="1.9"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+  <path d="M27.5 9 L36 17.5 H27.5 Z" fill="#3B2BA8" fill-opacity="0.22" />
+
+  <g fill="#5B4BD6">
+    <rect x="17" y="22.5" width="14" height="3.6" rx="1.8" />
+    <rect x="17" y="29.5" width="9" height="3.6" rx="1.8" />
+  </g>
 </svg>

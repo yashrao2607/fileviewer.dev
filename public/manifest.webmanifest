@@ -1,6 +1,6 @@
 {
-  "name": "fileview.dev — JSON, YAML, XML, CSV & Markdown viewer",
-  "short_name": "fileview",
+  "name": "File Viewer — JSON, YAML, XML, CSV & Markdown",
+  "short_name": "File Viewer",
   "description": "A privacy-first, client-side viewer for JSON, YAML, XML, CSV and Markdown files.",
   "id": "/",
   "start_url": "/",

@@ -40,7 +40,7 @@ export function UpdatePrompt() {
     >
       <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs text-primary">A new version of fileview.dev is ready.</p>
+        <p className="text-xs text-primary">A new version of File Viewer is ready.</p>
         <p className="mt-0.5 text-[11px] text-tertiary">
           Reloading applies it. Open files are not saved anywhere, so save anything you need first.
         </p>
