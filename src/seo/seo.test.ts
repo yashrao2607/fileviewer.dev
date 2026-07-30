@@ -7,8 +7,10 @@ import { ARTICLES } from './pages/blog';
 import { escapeHtml, renderPage, schemaFor } from './render';
 import {
   absoluteUrl,
+  CANONICAL_ORIGIN,
   CONVERSION_PAIR_COUNT,
   DEFAULT_MAX_FILE_SIZE_MB,
+  resolveOrigin,
   SITE_ORIGIN,
   sameAsProfiles,
   VIEW_COUNT,
@@ -843,6 +845,71 @@ describe('page distinctiveness', () => {
     for (const page of SEO_PAGES) {
       const words = visibleText(renderPage(page)).split(/\s+/).length;
       expect(words, `${page.path} has ${words} words`).toBeGreaterThan(300);
+    }
+  });
+});
+
+describe('the origin the build advertises', () => {
+  const KEYS = ['SITE_ORIGIN', 'VERCEL_PROJECT_PRODUCTION_URL'] as const;
+  const saved = new Map(KEYS.map((key) => [key, process.env[key]]));
+
+  afterEach(() => {
+    for (const [key, value] of saved) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  const clear = () => {
+    for (const key of KEYS) delete process.env[key];
+  };
+
+  it('falls back to the domain the site is meant to live at', () => {
+    clear();
+    expect(resolveOrigin()).toBe(CANONICAL_ORIGIN);
+  });
+
+  /**
+   * The case this exists for: the site was live and being crawled on its
+   * `*.vercel.app` address while `fileview.dev` had no DNS record at all. Every
+   * canonical pointed at a host that did not resolve, which is worse than
+   * pointing nowhere — it invites the crawler to drop the page it can read in
+   * favour of one it cannot fetch.
+   */
+  it('follows the host Vercel is actually serving', () => {
+    clear();
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = 'fileviewer.vercel.app';
+
+    expect(resolveOrigin()).toBe('https://fileviewer.vercel.app');
+  });
+
+  it('does not double the scheme when the variable already carries one', () => {
+    clear();
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = 'https://example.test';
+
+    expect(resolveOrigin()).toBe('https://example.test');
+  });
+
+  it('lets an explicit origin win, for hosts that set neither', () => {
+    clear();
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = 'ignored.vercel.app';
+    process.env.SITE_ORIGIN = 'https://example.test/';
+
+    // Trailing slash stripped: every caller appends a slash-prefixed path.
+    expect(resolveOrigin()).toBe('https://example.test');
+  });
+
+  it('keeps the canonical, the sitemap and the schema on one host', () => {
+    const host = new URL(SITE_ORIGIN).host;
+    const page = SEO_PAGES[0] as (typeof SEO_PAGES)[number];
+
+    for (const url of renderPage(page).match(/https:\/\/[^"< ]+/g) ?? []) {
+      if (url.startsWith('https://schema.org')) continue;
+      expect(new URL(url).host, url).toBe(host);
+    }
+
+    for (const loc of renderSitemap('core').match(/<loc>([^<]+)</g) ?? []) {
+      expect(new URL(loc.replace(/<\/?loc>/g, '')).host).toBe(host);
     }
   });
 });

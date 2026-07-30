@@ -6,7 +6,37 @@
  * claim can be corrected in one place when the product changes.
  */
 
-export const SITE_ORIGIN = 'https://fileview.dev';
+/** The domain this site is meant to live at, once DNS points there. */
+export const CANONICAL_ORIGIN = 'https://fileview.dev';
+
+/**
+ * The origin this build will actually be served from.
+ *
+ * Hardcoding the intended domain is wrong whenever the build is reachable
+ * somewhere else, and that is not hypothetical: `fileview.dev` had no DNS
+ * record at all while the site was live and being crawled on its
+ * `*.vercel.app` address. Every page served there carried a canonical, a
+ * sitemap entry and a JSON-LD `@id` pointing at a host that did not resolve —
+ * which is worse than pointing at nothing, because a canonical to an
+ * unreachable URL invites the crawler to drop the page it can actually read.
+ *
+ * `VERCEL_PROJECT_PRODUCTION_URL` is the production hostname Vercel resolves
+ * for the project: the custom domain once one is attached, and the
+ * `*.vercel.app` address until then. So the canonical follows reality without
+ * anyone remembering to change it. `SITE_ORIGIN` overrides both, for hosts
+ * that set neither.
+ */
+export function resolveOrigin(): string {
+  const explicit = process.env.SITE_ORIGIN?.trim();
+  if (explicit) return explicit.replace(/\/+$/, '');
+
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercel) return `https://${vercel.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`;
+
+  return CANONICAL_ORIGIN;
+}
+
+export const SITE_ORIGIN = resolveOrigin();
 export const SITE_NAME = 'File Viewer';
 
 /** The host, for copy that refers to the address rather than the product. */

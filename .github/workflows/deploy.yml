@@ -16,6 +16,7 @@ permissions:
 env:
   NODE_VERSION: '22'
   PNPM_VERSION: '10'
+  INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
 
 jobs:
   deploy:
@@ -58,3 +59,16 @@ jobs:
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
           vercel-args: '--prod'
           working-directory: ./
+
+      # Tell the engines that consume IndexNow that the pages changed, instead
+      # of waiting to be re-crawled — days to weeks on a domain with no history.
+      # Reads the URLs from the sitemaps just built, so it can only ever
+      # advertise pages that actually shipped.
+      #
+      # Skipped when INDEXNOW_KEY is unset, and never fails the deploy: the
+      # deployment has already succeeded by this point, and a submission
+      # endpoint being unreachable is not a reason to mark it red.
+      - name: Submit to IndexNow
+        if: env.INDEXNOW_KEY != ''
+        continue-on-error: true
+        run: node scripts/submit-indexnow.mjs
