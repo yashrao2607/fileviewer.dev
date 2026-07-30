@@ -364,3 +364,60 @@ export function renderPage(page: SeoPage, assets: { css?: string } = {}): string
 </html>
 `;
 }
+
+/**
+ * The 404 page.
+ *
+ * Worth shipping rather than leaving to the host's default for two reasons that
+ * are specific to this build. The site is `appType: 'mpa'` with no catch-all
+ * rewrite, so a typo genuinely 404s — that is the intended behaviour, and it
+ * means visitors reach this page. And a 404 that links onward is the difference
+ * between a dead end and a recovery; a crawler that hits one finds its way back
+ * into the site rather than stopping.
+ *
+ * Deliberately not built through `renderPage`: it must carry `noindex` (a soft
+ * 404 in the index is worse than none), it has no canonical of its own, and it
+ * is not in the sitemap or the page registry, so it has no `SeoPage` to be.
+ */
+export function render404(): string {
+  const links = [
+    { label: 'JSON viewer', path: '/json-viewer' },
+    { label: 'YAML viewer', path: '/yaml-viewer' },
+    { label: 'XML viewer', path: '/xml-viewer' },
+    { label: 'CSV viewer', path: '/csv-viewer' },
+    { label: 'Markdown editor', path: '/markdown-editor' },
+    { label: 'Convert between formats', path: '/json-to-yaml' },
+    { label: 'Guides', path: '/blog' },
+  ]
+    .map((link) => `<li><a href="${link.path}">${escapeHtml(link.label)}</a></li>`)
+    .join('');
+
+  return `<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Page not found — ${escapeAttribute(SITE_NAME)}</title>
+    <meta name="description" content="That page does not exist. Every ${escapeAttribute(
+      SITE_NAME,
+    )} tool is listed here." />
+    <meta name="robots" content="noindex, follow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <style>${PAGE_STYLES}</style>
+  </head>
+  <body>
+    <main>
+      <h1>That page does not exist</h1>
+      <p class="answer"><strong>The link you followed is wrong or the page has moved. Everything
+      ${escapeHtml(SITE_NAME)} does is listed below, and the app itself is one click away.</strong></p>
+      <p class="cta"><a class="button" href="/">Open the app</a></p>
+      <nav class="related" aria-labelledby="all"><h2 id="all">Every tool</h2><ul>${links}</ul></nav>
+    </main>
+  </body>
+</html>
+`;
+}

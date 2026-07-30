@@ -763,3 +763,86 @@ describe('discovery files', () => {
     }
   });
 });
+
+describe('page distinctiveness', () => {
+  /** Visible text of a rendered page: no markup, no JSON-LD, no styles. */
+  function visibleText(html: string): string {
+    return html
+      .replace(/<script[\s\S]*?<\/script>/g, ' ')
+      .replace(/<style[\s\S]*?<\/style>/g, ' ')
+      .replace(/<head[\s\S]*?<\/head>/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&[a-z]+;/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /** Overlapping five-word windows — the standard shape for near-duplicate detection. */
+  function shingles(text: string): Set<string> {
+    const words = text.toLowerCase().split(/\s+/);
+    const set = new Set<string>();
+    for (let index = 0; index + 5 <= words.length; index++) {
+      set.add(words.slice(index, index + 5).join(' '));
+    }
+    return set;
+  }
+
+  function similarity(a: Set<string>, b: Set<string>): number {
+    let shared = 0;
+    for (const shingle of a) if (b.has(shingle)) shared++;
+    return shared / (a.size + b.size - shared || 1);
+  }
+
+  /**
+   * Twenty pages generated from one template is a spam pattern, not a scale win.
+   *
+   * These pages are built from a matrix, which makes it very easy to end up with
+   * twenty documents differing only in substituted nouns — and when that was
+   * last measured, 99 of the 861 pairings were above 0.5 and the worst was
+   * 0.695. Google's scaled-content-abuse policy describes exactly that shape,
+   * and the exposure is the whole section rather than one page.
+   *
+   * 0.45 sits above where the set currently is with room for ordinary editing,
+   * and well below where a templated page lands. A failure here means new copy
+   * needs something specific to say, not that the threshold needs raising.
+   */
+  it('keeps every pair of pages meaningfully different', () => {
+    const rendered = SEO_PAGES.map((page) => ({
+      path: page.path,
+      shingles: shingles(visibleText(renderPage(page))),
+    }));
+
+    const worst: { pair: string; score: number }[] = [];
+    for (let i = 0; i < rendered.length; i++) {
+      for (let j = i + 1; j < rendered.length; j++) {
+        const a = rendered[i] as (typeof rendered)[number];
+        const b = rendered[j] as (typeof rendered)[number];
+        const score = similarity(a.shingles, b.shingles);
+        if (score > 0.45) worst.push({ pair: `${a.path} vs ${b.path}`, score });
+      }
+    }
+
+    expect(worst.sort((x, y) => y.score - x.score)).toEqual([]);
+  });
+
+  it('gives every page a unique title, description and h1', () => {
+    for (const field of ['title', 'description', 'h1'] as const) {
+      const values = SEO_PAGES.map((page) => page[field].trim());
+      const duplicates = values.filter((value, index) => values.indexOf(value) !== index);
+
+      expect(duplicates, `duplicate ${field}`).toEqual([]);
+    }
+  });
+
+  /**
+   * A page too thin to answer its own question competes with nothing. This is a
+   * floor, not a target — padding to clear it would defeat the point — so it sits
+   * well under where the shortest real page is.
+   */
+  it('gives every page enough substance to stand on', () => {
+    for (const page of SEO_PAGES) {
+      const words = visibleText(renderPage(page)).split(/\s+/).length;
+      expect(words, `${page.path} has ${words} words`).toBeGreaterThan(300);
+    }
+  });
+});

@@ -8,7 +8,7 @@ import { defineConfig, type Plugin, type PluginOption } from 'vite';
 import { homeJsonLd } from './src/seo/home';
 import { renderLlmsFullTxt, renderLlmsTxt } from './src/seo/llms';
 import { SEO_PAGES } from './src/seo/pages';
-import { renderPage } from './src/seo/render';
+import { render404, renderPage } from './src/seo/render';
 import { buildDate, verificationTokens } from './src/seo/site';
 import {
   indexNowKey,
@@ -216,6 +216,10 @@ function seoPagesPlugin(): Plugin {
       // strip navigation out of forty HTML pages to answer one question.
       this.emitFile({ type: 'asset', fileName: 'llms.txt', source: renderLlmsTxt() });
       this.emitFile({ type: 'asset', fileName: 'llms-full.txt', source: renderLlmsFullTxt() });
+
+      // Static hosts serve `404.html` for an unmatched path; Vercel does so
+      // automatically, which is why this needs no route configuration.
+      this.emitFile({ type: 'asset', fileName: '404.html', source: render404() });
 
       // Lets a browser register the app as a search provider.
       this.emitFile({ type: 'asset', fileName: 'opensearch.xml', source: renderOpenSearch() });

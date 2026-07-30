@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { SEO_PAGES, SITEMAP_ENTRIES, type SitemapEntry } from './pages';
 import { absoluteUrl, buildDate, SITE_DESCRIPTION, SITE_NAME, SITE_ORIGIN } from './site';
 
@@ -19,15 +20,67 @@ export function sitemapFileName(group: SitemapGroup): string {
   return `sitemap-${group}.xml`;
 }
 
+/** Source files behind each group of pages, for dating them from git. */
+const GROUP_SOURCES: Record<SitemapGroup, string[]> = {
+  core: ['src/seo/pages/formats.ts', 'src/seo/pages/tools.ts', 'src/seo/pages/extraTools.ts'],
+  convert: ['src/seo/pages/conversions.ts', 'src/seo/pages/conversionContent.ts'],
+  guide: ['src/seo/pages/guides.ts'],
+  blog: ['src/seo/pages/blog'],
+};
+
+/**
+ * When a group's content last actually changed, according to git.
+ *
+ * Every page previously carried the build date, which means every `lastmod` in
+ * the sitemap was identical and moved on every deploy. That is the pattern a
+ * crawler learns to ignore — a timestamp that always says "everything changed"
+ * carries no more information than no timestamp at all, and Google says as much
+ * about inaccurate `lastmod`.
+ *
+ * Granularity is per source file rather than per page, which is honest about
+ * what is knowable here: the twenty conversion pages genuinely do share a source
+ * module, so they genuinely do change together.
+ *
+ * Falls back to the build date when git is unavailable or the history is too
+ * shallow to answer — a common CI default, and a wrong-but-plausible date would
+ * be worse than the one we can defend.
+ */
+function groupLastmod(group: SitemapGroup, fallback: string): string {
+  try {
+    const dates = GROUP_SOURCES[group].map((path) =>
+      execFileSync('git', ['log', '-1', '--format=%cs', '--', path], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim(),
+    );
+
+    const newest = dates
+      .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date))
+      .sort()
+      .at(-1);
+    return newest ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 /** One sub-sitemap. */
 export function renderSitemap(group: SitemapGroup, lastmod = buildDate()): string {
   const entries = SITEMAP_ENTRIES.filter((entry) => entry.group === group);
+  const groupDate = groupLastmod(group, lastmod);
+
+  // An article carries its own publication date, which is a better floor for it
+  // than the date its module was last touched by an unrelated edit.
+  const dateFor = (path: string): string => {
+    const published = SEO_PAGES.find((page) => page.path === path)?.article?.published;
+    return published && published > groupDate ? published : groupDate;
+  };
 
   const urls = entries
     .map(
       (entry) => `  <url>
     <loc>${xmlEscape(absoluteUrl(entry.path))}</loc>
-    <lastmod>${lastmod}</lastmod>
+    <lastmod>${dateFor(entry.path)}</lastmod>
     <changefreq>${entry.changefreq}</changefreq>
     <priority>${entry.priority.toFixed(1)}</priority>
   </url>`,
