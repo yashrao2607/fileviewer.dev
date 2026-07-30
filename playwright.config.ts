@@ -44,10 +44,9 @@ export default defineConfig({
   // the bound address matches BASE_URL on every platform (on Windows,
   // `localhost` can resolve to ::1 while Playwright polls 127.0.0.1).
   webServer: {
-    // VITE_ENV=production, because the app gates real production behaviour on it
-    // — the service worker only registers when IS_PRODUCTION. Without this the
-    // suite tested a build with the offline layer switched off and every
-    // assertion about it silently passed for the wrong reason.
+    // VITE_ENV=production so the bundle is labelled the way a real deploy is;
+    // the service worker keys off Vite's build mode rather than this, after a
+    // deployment shipped with no worker because the variable was unset.
     command:
       `cross-env VITE_ENV=production pnpm build && ` +
       `pnpm exec vite preview --port ${PORT} --strictPort --host 127.0.0.1`,

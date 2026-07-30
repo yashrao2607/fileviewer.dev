@@ -7,8 +7,24 @@ export const APP_NAME = 'File Viewer';
 /** The domain, for the places that genuinely mean the host and not the brand. */
 export const APP_DOMAIN = 'fileview.dev';
 export const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '0.1.0';
+/** Reported to monitoring as the environment label: development | preview | production. */
 export const APP_ENV = import.meta.env.VITE_ENV ?? 'development';
-export const IS_PRODUCTION = APP_ENV === 'production';
+
+/**
+ * Whether this is a built bundle rather than the dev server.
+ *
+ * Derived from Vite's own build mode, deliberately not from `VITE_ENV`. It used
+ * to read `APP_ENV === 'production'`, and the only thing gated on it is service
+ * worker registration — so a deployment that forgot to set `VITE_ENV` shipped
+ * with no service worker, no offline support and no installable PWA, while
+ * looking completely normal. That is a silent loss of a headline feature
+ * dependent on a dashboard setting nothing verifies.
+ *
+ * `import.meta.env.PROD` is true for any `vite build` and false under `vite`,
+ * which is exactly the distinction that matters here. Preview deployments get a
+ * worker too, which is correct: each one is its own origin.
+ */
+export const IS_PRODUCTION = import.meta.env.PROD;
 
 /**
  * localStorage keys. `settings` is duplicated in `public/theme-bootstrap.js`

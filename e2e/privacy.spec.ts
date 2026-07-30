@@ -135,9 +135,9 @@ test.describe('privacy', () => {
   /**
    * The offline claim proper: a full reload with no network at all.
    *
-   * This one does need the service worker, which only registers when the build
-   * sets `VITE_ENV=production` — the Playwright web server does. If this fails
-   * while the test above passes, the precache is the thing that broke.
+   * This one does need the service worker, which registers for any built bundle
+   * but never under the dev server. If this fails while the test above passes,
+   * the precache is the thing that broke.
    */
   test('survives a reload with no network', async ({ page, context }) => {
     await page.goto('/');

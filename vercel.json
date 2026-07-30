@@ -58,6 +58,5 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
     }
   ],
-  "_comment_rewrites": "The app has no client-side router, and every content path is a real file in the build. There is deliberately no catch-all rewrite: an unknown path should 404 rather than return the app shell with a 200, because a soft 404 is indexed as a thin page.",
   "rewrites": [{ "source": "/embed", "destination": "/embed.html" }]
 }
