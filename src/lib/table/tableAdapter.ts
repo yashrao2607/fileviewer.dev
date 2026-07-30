@@ -41,7 +41,34 @@ export function toRows(data: unknown): Record<string, unknown>[] {
     });
   }
 
-  return [];
+  // Look through single-key wrappers for the list inside.
+  //
+  // This is what an XML list is: the format requires one root element, so
+  // `<rows><row/><row/></rows>` parses to `{ rows: { row: [...] } }`. Without
+  // this, every XML document — the shape XML exports actually take — was
+  // reported as non-tabular, so the table view refused it and XML-to-CSV failed
+  // outright while the docs claimed a flat list of repeated elements converts.
+  //
+  // Restricted to a *single* key at each level, and to two levels, because that
+  // is where the reading is unambiguous. An object with two keys gives no reason
+  // to prefer one as the table, and guessing there would be worse than refusing.
+  const unwrapped = unwrapSingleKey(data, 2);
+  return unwrapped === undefined ? [] : toRows(unwrapped);
+}
+
+/** Descend through up to `depth` single-key objects, returning the array found. */
+function unwrapSingleKey(value: unknown, depth: number): unknown {
+  if (depth === 0 || value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined;
+  }
+
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length !== 1) return undefined;
+
+  const inner = entries[0]?.[1];
+  if (Array.isArray(inner)) return inner;
+
+  return unwrapSingleKey(inner, depth - 1);
 }
 
 /** Whether a document has a sensible table representation at all. */

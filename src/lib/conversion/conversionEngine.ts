@@ -3,7 +3,7 @@ import { parse as parseYamlText, stringify as stringifyYaml } from 'yaml';
 import { getConversion } from '@/lib/formats/conversionMatrix';
 import { type CsvData, parseCSV } from '@/lib/formats/csv';
 import { extractTables } from '@/lib/formats/markdownUtils';
-import { parseXML, toXML } from '@/lib/formats/xml';
+import { parseXML, toXML, toXmlName } from '@/lib/formats/xml';
 import { toRows } from '@/lib/table/tableAdapter';
 import type { FileFormat } from '@/types/file';
 
@@ -54,6 +54,21 @@ export interface ConversionResult {
   performance: { parseMs: number; transformMs: number; serializeMs: number; totalMs: number };
 }
 
+/** Every distinct object key in a structure, at any depth. */
+function collectKeys(value: unknown, into = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) {
+    for (const item of value) collectKeys(item, into);
+    return into;
+  }
+  if (value === null || typeof value !== 'object') return into;
+
+  for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+    into.add(key);
+    collectKeys(nested, into);
+  }
+  return into;
+}
+
 /** Sort object keys recursively, so a converted file diffs cleanly. */
 function sortDeep(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortDeep);
@@ -97,7 +112,7 @@ export function parseToIR(
       return { data: JSON.parse(content), warnings };
 
     case 'yaml': {
-      const data = parseYamlText(content, { maxAliasCount: 100 });
+      const data = parseYamlText(content, { maxAliasCount: 100, merge: true });
       if (/(^|\s)&[A-Za-z0-9_]/.test(content)) {
         warnings.push({
           type: 'structure',
@@ -209,6 +224,20 @@ export function serialiseFromIR(
           message: `The list was wrapped in <${options.rootElementName}> with each item as <${options.rowElementName}>.`,
         });
       }
+
+      // A key from JSON, a CSV header or a table heading need not be a legal
+      // element name. `toXML` rewrites those; report each, because a field
+      // renamed without saying so fails validation somewhere the user is not.
+      for (const key of collectKeys(wrapped)) {
+        const safe = toXmlName(key);
+        if (safe !== key) {
+          warnings.push({
+            type: 'structure',
+            message: `"${key}" is not a valid XML element name and was written as <${safe}>.`,
+          });
+        }
+      }
+
       return `${toXML(wrapped)}\n`;
     }
 

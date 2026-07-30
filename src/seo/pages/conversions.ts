@@ -1,6 +1,7 @@
 import { CONVERSION_MATRIX } from '../../lib/formats/conversionMatrix';
 import type { FileFormat } from '../../types/file';
 import type { SeoPage } from '../types';
+import { PAIR_CONTENT, pairKey } from './conversionContent';
 
 const LABEL: Record<FileFormat, string> = {
   json: 'JSON',
@@ -18,68 +19,21 @@ const EXTENSION: Record<FileFormat, string> = {
   markdown: '.md',
 };
 
-/** Why someone converts this particular pair, rather than generic filler. */
-const CONTEXT: Partial<Record<string, string>> = {
-  'json->yaml':
-    'Kubernetes, Docker Compose, GitHub Actions and Ansible all read YAML, while most tools that produce configuration emit JSON. Converting is the usual last step before a manifest goes into a repository.',
-  'yaml->json':
-    'Almost every parser, schema validator and HTTP API speaks JSON. When a tool refuses your YAML, converting it is faster than arguing with the tool.',
-  'json->csv':
-    'An array of records is a table whether or not it is stored as one. Converting makes it something a spreadsheet, a BI tool or a colleague without a terminal can open.',
-  'csv->json':
-    'An export arrives as CSV and the API you are feeding it to wants JSON. This is the most common conversion in the set, and the one most often done badly by hand.',
-  'json->xml':
-    'Older enterprise systems, SOAP endpoints and many government interfaces still require XML. If you are integrating with one, this is the shape it wants.',
-  'xml->json':
-    'A legacy service replies in XML and your code would rather work with objects. Converting once at the boundary is easier than teaching the whole codebase XPath.',
-  'yaml->csv':
-    'A YAML file holding a list of records — inventory, fixtures, seed data — becomes something you can sort, filter and hand to someone else.',
-  'csv->yaml':
-    'Turning a spreadsheet of values into configuration a tool will read, without retyping it by hand and introducing an indentation error.',
-  'json->markdown':
-    'Putting data into documentation, a pull request description or a README, where a rendered table reads better than a fenced code block.',
-  'xml->yaml':
-    'Migrating an old XML configuration to the YAML a newer version of the same tool expects.',
-};
-
-/** Format-specific caveats worth stating up front, beyond the matrix note. */
-const CAVEATS: Partial<Record<string, string[]>> = {
-  'json->csv': [
-    'Only an array of objects has a table shape. An object at the root has no rows, and the converter says so rather than inventing them.',
-    'A nested object or array in a cell is serialised as JSON text, because a CSV cell holds one value. Every occurrence is listed in the warnings.',
-    'Columns are the union of the keys across all rows, so a record missing a key gets an empty cell rather than a shifted row.',
-  ],
-  'csv->json': [
-    'Numbers and booleans are converted to their JSON types rather than left as strings, which is what almost everyone wants — but it means an identifier like 007 becomes 7.',
-    'The header row becomes the object keys. A file without a header produces keys taken from the first row of data.',
-  ],
-  'json->xml': [
-    'XML requires exactly one root element. An array at the root is wrapped, and the wrapper element is named in the warnings.',
-    'XML has no array type. Repeated elements are the closest approximation, and a single-element array is indistinguishable from a plain value on the way back.',
-  ],
-  'xml->json': [
-    'Attributes and child elements share one namespace in JSON. Attributes are prefixed with @_ to keep them apart from elements of the same name.',
-    'Mixed content — text and elements interleaved inside one element — has no clean JSON equivalent and is the case most likely to lose something.',
-  ],
-  'json->yaml': [
-    'Integers beyond 2^53 lose precision, because JSON numbers are IEEE 754 doubles and YAML round-trips them as written.',
-    'YAML has no spelling for Infinity or NaN.',
-  ],
-  'yaml->json': [
-    'Anchors and aliases are expanded to their values. The data survives; the references do not.',
-    'Comments are dropped, as they are by every conversion in every direction.',
-  ],
-  'json->markdown': [
-    'An array of objects becomes a table. Anything else becomes a fenced JSON code block, which the converter tells you it has done.',
-    'Pipe characters inside a value are escaped so a cell cannot break out of its column.',
-  ],
+/** How the source format actually reaches the page, which is not the same for each. */
+const LOADING_ADVICE: Record<FileFormat, string> = {
+  json: 'Drag the .json file in, paste the text, or open it straight from a URL — an API response usually arrives as a paste.',
+  yaml: 'Drag the .yaml or .yml file in from the repository you are working in. Indentation is preserved exactly as written, so a paste from a terminal works too.',
+  xml: 'Drag the .xml file in, or paste the document. A response captured from a SOAP or REST endpoint can go straight in as text.',
+  csv: 'Drag the .csv file in, or paste the rows. An export from Excel, Numbers or a database client works unchanged, including a quoted header row.',
+  markdown:
+    'Drag the .md file in, or paste just the table you want. There is no need to strip the surrounding prose — only the tables are read.',
 };
 
 function stepsFor(from: FileFormat, to: FileFormat) {
   return [
     {
-      name: `Open the converter`,
-      text: `Open fileview.dev and load your ${LABEL[from]} — drag the ${EXTENSION[from]} file onto the page, paste the text, or open it from a URL.`,
+      name: `Load your ${LABEL[from]}`,
+      text: `${LOADING_ADVICE[from]} Nothing leaves your browser at this or any later step.`,
     },
     {
       name: 'Choose the target format',
@@ -90,8 +44,8 @@ function stepsFor(from: FileFormat, to: FileFormat) {
       text: `The panel shows whether the conversion is lossless for your particular data, and lists every value it had to transform. Adjust indentation, key sorting and null handling if you need to.`,
     },
     {
-      name: 'Take the result',
-      text: `Download the ${EXTENSION[to]} file, or open it in a new tab to keep working with it. The conversion ran in your browser, so nothing was uploaded at any point.`,
+      name: `Take the ${LABEL[to]}`,
+      text: `Download the ${EXTENSION[to]} file, copy it, or open it as a new tab to keep working on it in the ${LABEL[to]} views.`,
     },
   ];
 }
@@ -103,13 +57,12 @@ function buildPage(from: FileFormat, to: FileFormat, featured: ReadonlySet<strin
   const fromLabel = LABEL[from];
   const toLabel = LABEL[to];
   const slug = `/${from}-to-${to}`;
-  const key = `${from}->${to}`;
+  const key = pairKey(from, to);
 
-  const context =
-    CONTEXT[key] ??
-    `Converting ${fromLabel} to ${toLabel} when the tool you are feeding expects the other format.`;
+  const pair = PAIR_CONTENT[key];
+  if (!pair) throw new Error(`No page content for ${key}`);
 
-  const caveats = CAVEATS[key] ?? [info.notes];
+  const { context, caveats, example } = pair;
 
   const answer = `Convert ${fromLabel} to ${toLabel} in your browser: load your ${fromLabel}, choose ${toLabel} as the target, and download the result. ${
     info.lossless
@@ -146,6 +99,10 @@ function buildPage(from: FileFormat, to: FileFormat, featured: ReadonlySet<strin
           : `${fromLabel} to ${toLabel} cannot be lossless, because the two formats express different things. ${info.notes}`,
       },
       { kind: 'list', items: caveats },
+      { kind: 'heading', text: 'A worked example', id: 'example' },
+      { kind: 'paragraph', text: `${example.caption}:` },
+      { kind: 'code', language: from, code: example.input, caption: `${fromLabel} in` },
+      { kind: 'code', language: to, code: example.output, caption: `${toLabel} out` },
       {
         kind: 'note',
         text: 'The converter reports this per file rather than in the abstract: a conversion the matrix calls lossless is still marked lossy when your particular data hit a limitation, so the badge can never tell you something reassuring and wrong.',
@@ -167,10 +124,7 @@ function buildPage(from: FileFormat, to: FileFormat, featured: ReadonlySet<strin
       steps: stepsFor(from, to),
     },
     faq: [
-      {
-        question: `How do I convert ${fromLabel} to ${toLabel}?`,
-        answer: `Open fileview.dev, load your ${fromLabel} file, press Ctrl+Shift+K to open the conversion panel, choose ${toLabel} as the target, and download the result. The conversion runs in your browser.`,
-      },
+      { question: pair.question, answer: pair.answer },
       {
         question: `Is converting ${fromLabel} to ${toLabel} lossless?`,
         answer: info.lossless
@@ -181,11 +135,6 @@ function buildPage(from: FileFormat, to: FileFormat, featured: ReadonlySet<strin
         question: `Is my ${fromLabel} uploaded to a server?`,
         answer:
           'No. The file is read and converted by your browser. Nothing about its contents is sent anywhere, which you can verify in your browser’s network panel or by using the tool with the network disconnected.',
-      },
-      {
-        question: 'Is there a file size limit?',
-        answer:
-          'The default ceiling is 50 MB, adjustable to 500 MB in Settings. Conversions above roughly a quarter of a megabyte run in a Web Worker so the interface stays responsive.',
       },
     ],
     related: [

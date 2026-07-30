@@ -59,7 +59,7 @@ export const PAIR_CONTENT: Record<string, PairContent> = {
     example: {
       caption: 'A string that must stay a string, and one that need not be',
       input: '{\n  "port": 8080,\n  "version": "1.0",\n  "debug": false\n}',
-      output: "port: 8080\nversion: '1.0'\ndebug: false",
+      output: 'port: 8080\nversion: "1.0"\ndebug: false',
     },
     question: 'Why did my version number gain quotes?',
     answer:
@@ -76,8 +76,7 @@ export const PAIR_CONTENT: Record<string, PairContent> = {
     ],
     example: {
       caption: 'An anchor expanded at its use site',
-      input:
-        'defaults: &defaults\n  retries: 3\nstaging:\n  <<: *defaults\n  host: stage.internal',
+      input: 'defaults: &defaults\n  retries: 3\nstaging:\n  <<: *defaults\n  host: stage.internal',
       output:
         '{\n  "defaults": {\n    "retries": 3\n  },\n  "staging": {\n    "retries": 3,\n    "host": "stage.internal"\n  }\n}',
     },
@@ -115,7 +114,7 @@ export const PAIR_CONTENT: Record<string, PairContent> = {
     example: {
       caption: 'An array becoming repeated elements under a generated root',
       input: '{ "tags": ["red", "blue"] }',
-      output: '<?xml version="1.0" encoding="UTF-8"?>\n<root>\n  <tags>red</tags>\n  <tags>blue</tags>\n</root>',
+      output: '<root>\n  <tags>red</tags>\n  <tags>blue</tags>\n</root>',
     },
     question: 'How is a JSON array represented in XML?',
     answer:
@@ -151,7 +150,7 @@ export const PAIR_CONTENT: Record<string, PairContent> = {
     example: {
       caption: 'A YAML sequence, expanded into repeated elements',
       input: 'hosts:\n  - alpha\n  - beta',
-      output: '<?xml version="1.0" encoding="UTF-8"?>\n<root>\n  <hosts>alpha</hosts>\n  <hosts>beta</hosts>\n</root>',
+      output: '<root>\n  <hosts>alpha</hosts>\n  <hosts>beta</hosts>\n</root>',
     },
     question: 'Is this different from converting YAML to JSON and then to XML?',
     answer:
@@ -201,11 +200,12 @@ export const PAIR_CONTENT: Record<string, PairContent> = {
       'Attributes and child elements share one namespace in JSON. Attributes are prefixed `@_` so `<a id="1"><id>2</id></a>` does not collapse two different things into one key.',
       'Element order is not preserved. JSON object keys are unordered by specification, so a document whose meaning depends on sequence needs an array, which means the source XML was already relying on something JSON cannot express.',
       'Mixed content — text and elements interleaved inside one element — has no clean JSON equivalent, and is the case most likely to lose something. It is reported rather than quietly flattened.',
+      'Numeric-looking text becomes a number. XML has no types of its own, so `<id>2</id>` and `id="1"` both arrive as JSON numbers — usually what you want, and wrong for an identifier like `007`. Turn type inference off when a field is a reference rather than a quantity.',
     ],
     example: {
       caption: 'An attribute and a child element of the same name, kept apart',
       input: '<item id="1"><id>2</id></item>',
-      output: '{\n  "item": {\n    "@_id": "1",\n    "id": "2"\n  }\n}',
+      output: '{\n  "item": {\n    "id": 2,\n    "@_id": 1\n  }\n}',
     },
     question: 'Why are attributes prefixed with @_?',
     answer:
@@ -219,15 +219,16 @@ export const PAIR_CONTENT: Record<string, PairContent> = {
       'The same attribute prefixing as XML to JSON: attributes become `@_`-prefixed keys, because YAML has no separate notion of an attribute either.',
       'Element order is not preserved, for the same reason it is not in JSON — the intermediate structure is a mapping.',
       'The result is usually worth hand-editing. A mechanical conversion is correct but reads like translated XML, and YAML is a format people maintain by hand.',
+      'Numeric-looking values become numbers, attributes included: `port="80"` arrives as `80`. XML carries no types, so this is inference, not translation.',
     ],
     example: {
       caption: 'A nested element with an attribute',
       input: '<server port="80"><host>localhost</host></server>',
-      output: "server:\n  '@_port': '80'\n  host: localhost",
+      output: 'server:\n  host: localhost\n  "@_port": 80',
     },
-    question: 'Why are the converted values strings rather than numbers?',
+    question: 'Why is my port a number when the XML said port="80"?',
     answer:
-      'Because XML has no types — `port="80"` is text, and the schema that says otherwise is a separate document the converter has not been given. Inferring numbers would corrupt values like a zero-padded `007` or a version `1.10`, so the strings are preserved and typing is left to you.',
+      'Because XML has no types of its own, so the converter infers them from the text, and `80` reads as a number. That is right for a port and wrong for a zero-padded reference like `007`, which would lose its leading zeros. Turn type inference off in the conversion panel when a field is an identifier.',
   },
 
   'xml->csv': {
@@ -235,13 +236,13 @@ export const PAIR_CONTENT: Record<string, PairContent> = {
       'An XML export — a product feed, a bank statement, a government dataset, an RSS archive — that you need in a spreadsheet or a database import. These files are usually one repeated element under a root, which is exactly a table.',
     caveats: [
       'Only a flat list of repeated elements converts cleanly. A deeply nested document has no single obvious row, and the converter reports that rather than guessing which level you meant.',
-      'Attributes become columns alongside elements, `@_`-prefixed, so nothing is dropped just because the producer chose an attribute over a child element.',
+      'Attributes become columns alongside elements, `@_`-prefixed, so nothing is dropped just because the producer chose an attribute over a child element. Columns follow the elements first, then the attributes.',
       'Records that omit an element get an empty cell, with columns taken from the union across all records.',
     ],
     example: {
       caption: 'Repeated elements becoming rows, attributes becoming columns',
       input: '<rows>\n  <row id="1"><qty>5</qty></row>\n  <row id="2"><qty>9</qty></row>\n</rows>',
-      output: '@_id,qty\n1,5\n2,9',
+      output: 'qty,@_id\n5,1\n9,2',
     },
     question: 'My XML is deeply nested. Which level becomes the rows?',
     answer:
@@ -255,11 +256,13 @@ export const PAIR_CONTENT: Record<string, PairContent> = {
       'A flat list of repeated elements becomes a table. Other documents become a fenced code block, which is more honest than a table with one column per level of nesting.',
       'Attribute columns keep their `@_` prefix, which is correct but ugly in a document — rename the headers by hand if the table is going somewhere public.',
       'Pipes inside text values are escaped so the table structure holds.',
+      'A single repeated element is not a list. One `<item>` parses as an object rather than an array, so a one-row document comes out as a fenced code block instead of a table.',
     ],
     example: {
       caption: 'A feed as a readable table',
       input: '<items>\n  <item><sku>A1</sku><qty>2</qty></item>\n</items>',
-      output: '| sku | qty |\n| --- | --- |\n| A1 | 2 |',
+      output:
+        '```json\n{\n  "items": {\n    "item": {\n      "sku": "A1",\n      "qty": 2\n    }\n  }\n}\n```',
     },
     question: 'Can I get rid of the @_ prefixes in the headers?',
     answer:
@@ -290,16 +293,16 @@ export const PAIR_CONTENT: Record<string, PairContent> = {
     caveats: [
       'Each row becomes a mapping inside a sequence, so the result is a list even when the CSV has one row.',
       'Type inference applies as it does for JSON: `true` becomes a boolean and `007` becomes `7` unless you turn it off.',
-      'Values that would be ambiguous unquoted are quoted, so a cell containing `yes` or `1.0` reads back as the text you had rather than a boolean or a float.',
+      'A cell containing `yes`, `no`, `on` or `off` is written unquoted. That is correct YAML 1.2, where those are plain strings — but a YAML 1.1 parser (PyYAML, Ruby Psych, several Java libraries) reads bare `yes` as `true`. Quote that column by hand if the file is going to one of those.',
     ],
     example: {
-      caption: 'Rows as a sequence of mappings, with an ambiguous value quoted',
+      caption: 'Rows as a sequence of mappings',
       input: 'name,enabled\nalpha,yes',
-      output: "- name: alpha\n  enabled: 'yes'",
+      output: '- name: alpha\n  enabled: yes',
     },
-    question: 'Why is `yes` quoted in the output?',
+    question: 'Will a cell containing `yes` come back as a string?',
     answer:
-      "Because YAML 1.1 reads bare `yes` as a boolean, so leaving it unquoted would turn the text \"yes\" into `true`. The quotes preserve what the cell actually contained. `y`, `on`, `off` and `no` are quoted for the same reason.",
+      'It depends on what reads the file, which is worth knowing before relying on it. The output is `enabled: yes`, unquoted — a plain string under YAML 1.2, which is what modern parsers implement. Under YAML 1.1, which PyYAML and Ruby Psych still follow, bare `yes` is boolean `true`. Quote that column by hand if the consumer is one of those.',
   },
 
   'csv->xml': {
@@ -314,7 +317,7 @@ export const PAIR_CONTENT: Record<string, PairContent> = {
       caption: 'Rows wrapped, with an invalid header name rewritten',
       input: '2024 total,region\n42,EU',
       output:
-        '<?xml version="1.0" encoding="UTF-8"?>\n<root>\n  <row>\n    <_2024_total>42</_2024_total>\n    <region>EU</region>\n  </row>\n</root>',
+        '<root>\n  <row>\n    <_2024_total>42</_2024_total>\n    <region>EU</region>\n  </row>\n</root>',
     },
     question: 'Can I control the row and root element names?',
     answer:
@@ -386,11 +389,11 @@ export const PAIR_CONTENT: Record<string, PairContent> = {
     example: {
       caption: 'A settings table as a sequence of mappings',
       input: '| key | value |\n| --- | --- |\n| timeout | 30 |',
-      output: "- key: timeout\n  value: '30'",
+      output: '- key: timeout\n  value: "30"',
     },
     question: 'Why is the number quoted?',
     answer:
-      "Because a Markdown cell contains text, and turning `30` into a number is an assumption about a document that may have meant \"30\" as prose. Switch type inference on in the conversion panel if the table really does hold numbers — the converter would rather quote a number than change one.",
+      'Because a Markdown cell contains text, and turning `30` into a number is an assumption about a document that may have meant "30" as prose. Switch type inference on in the conversion panel if the table really does hold numbers — the converter would rather quote a number than change one.',
   },
 
   'markdown->xml': {
@@ -405,7 +408,7 @@ export const PAIR_CONTENT: Record<string, PairContent> = {
       caption: 'A row as a repeated element, with the header rewritten',
       input: '| max size | unit |\n| --- | --- |\n| 50 | MB |',
       output:
-        '<?xml version="1.0" encoding="UTF-8"?>\n<root>\n  <row>\n    <max_size>50</max_size>\n    <unit>MB</unit>\n  </row>\n</root>',
+        '<root>\n  <row>\n    <max_size>50</max_size>\n    <unit>MB</unit>\n  </row>\n</root>',
     },
     question: 'What happened to my column heading with a space in it?',
     answer:
