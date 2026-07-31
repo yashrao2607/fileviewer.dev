@@ -74,3 +74,46 @@ describe('vercel.json', () => {
     }
   });
 });
+
+/**
+ * The domain, asserted in one place.
+ *
+ * The project shipped with `fileview.dev` baked into 74 places across 30 files
+ * while the actual domain was `fileviewer.dev` — one letter, and every canonical,
+ * sitemap entry, JSON-LD `@id` and piece of on-page copy named a host that did
+ * not exist. Nothing failed: the build was clean, the tests were green, and the
+ * only symptom was that search engines were told to prefer a URL they could not
+ * fetch.
+ */
+describe('the domain', () => {
+  const EXPECTED = 'fileviewer.dev';
+
+  it('is the one the app and the SEO layer agree on', async () => {
+    const { CANONICAL_ORIGIN } = await import('./site');
+    const { APP_DOMAIN } = await import('@/lib/constants');
+
+    expect(new URL(CANONICAL_ORIGIN).host.replace(/^www\./, '')).toBe(EXPECTED);
+    expect(APP_DOMAIN).toBe(EXPECTED);
+  });
+
+  /**
+   * The apex 308-redirects to www, so a canonical on the apex is a canonical to
+   * a redirect. Crawlers follow it, but a redirecting canonical is a weaker
+   * signal than one that resolves directly.
+   */
+  it('names the host that answers, not the one that redirects', async () => {
+    const { CANONICAL_ORIGIN } = await import('./site');
+
+    expect(CANONICAL_ORIGIN).toBe('https://www.fileviewer.dev');
+  });
+
+  it('leaves no page copy naming the old domain', async () => {
+    const { SEO_PAGES } = await import('./pages');
+
+    for (const page of SEO_PAGES) {
+      const text = JSON.stringify(page);
+      // `fileview.dev` without the "er" — the domain that never existed.
+      expect(text, `${page.path} names a non-existent domain`).not.toMatch(/[^r]fileview\.dev/);
+    }
+  });
+});

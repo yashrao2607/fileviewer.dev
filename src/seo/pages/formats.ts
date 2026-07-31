@@ -95,12 +95,12 @@ const SPECS: FormatSpec[] = [
       {
         question: 'How do I view a JSON file online for free?',
         answer:
-          'Open fileview.dev, then drag a .json file onto the page or paste JSON text into the editor. The file is parsed by your browser and shown as a tree, a table, a graph or formatted code. There is no signup and nothing to install.',
+          'Open fileviewer.dev, then drag a .json file onto the page or paste JSON text into the editor. The file is parsed by your browser and shown as a tree, a table, a graph or formatted code. There is no signup and nothing to install.',
       },
       {
         question: 'Is it safe to open a JSON file in an online viewer?',
         answer:
-          'It depends entirely on whether the tool uploads your file. fileview.dev does not: the file is read by your browser with the File API and parsed in a Web Worker on your own machine. No request carries your file content, which you can confirm in your browser’s network panel, or by switching off the network and using the app anyway.',
+          'It depends entirely on whether the tool uploads your file. fileviewer.dev does not: the file is read by your browser with the File API and parsed in a Web Worker on your own machine. No request carries your file content, which you can confirm in your browser’s network panel, or by switching off the network and using the app anyway.',
       },
       {
         question: 'What is the largest JSON file I can open?',
@@ -113,7 +113,7 @@ const SPECS: FormatSpec[] = [
       {
         question: 'Does it work offline?',
         answer:
-          'Yes. fileview.dev installs as a progressive web app and works with no network connection, because nothing it does requires a server.',
+          'Yes. fileviewer.dev installs as a progressive web app and works with no network connection, because nothing it does requires a server.',
       },
     ],
     appHref: '/?format=json',
@@ -187,7 +187,7 @@ const SPECS: FormatSpec[] = [
       {
         question: 'How do I view a YAML file online?',
         answer:
-          'Open fileview.dev and drop a .yaml or .yml file onto the page, or paste YAML text. It is parsed in your browser and shown as a tree with anchors resolved, or as syntax-highlighted code.',
+          'Open fileviewer.dev and drop a .yaml or .yml file onto the page, or paste YAML text. It is parsed in your browser and shown as a tree with anchors resolved, or as syntax-highlighted code.',
       },
       {
         question: 'Does the viewer resolve YAML anchors and aliases?',
@@ -273,7 +273,7 @@ const SPECS: FormatSpec[] = [
       {
         question: 'How do I open an XML file online?',
         answer:
-          'Open fileview.dev and drop a .xml file onto the page, or paste XML text. It is parsed in your browser and shown as a collapsible tree with attributes and namespaces preserved.',
+          'Open fileviewer.dev and drop a .xml file onto the page, or paste XML text. It is parsed in your browser and shown as a collapsible tree with attributes and namespaces preserved.',
       },
       {
         question: 'Can I get the XPath of an element?',
@@ -356,7 +356,7 @@ const SPECS: FormatSpec[] = [
       {
         question: 'How do I open a CSV file online without Excel?',
         answer:
-          'Open fileview.dev and drop the .csv file onto the page. It opens as a sortable, filterable table in your browser. Nothing is uploaded, and nothing about the data is reformatted the way a spreadsheet import would reformat it.',
+          'Open fileviewer.dev and drop the .csv file onto the page. It opens as a sortable, filterable table in your browser. Nothing is uploaded, and nothing about the data is reformatted the way a spreadsheet import would reformat it.',
       },
       {
         question: 'Will it change my data like a spreadsheet does?',
@@ -440,7 +440,7 @@ const SPECS: FormatSpec[] = [
       {
         question: 'Is there a free online Markdown editor with live preview?',
         answer:
-          'Yes. fileview.dev renders Markdown as you type, with GitHub-flavoured tables and task lists, LaTeX maths, highlighted code and Mermaid diagrams. It is free, needs no account, and renders everything in your browser.',
+          'Yes. fileviewer.dev renders Markdown as you type, with GitHub-flavoured tables and task lists, LaTeX maths, highlighted code and Mermaid diagrams. It is free, needs no account, and renders everything in your browser.',
       },
       {
         question: 'Does it support Mermaid diagrams?',

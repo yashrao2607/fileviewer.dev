@@ -20,7 +20,7 @@ export const JSON_EDITOR_ALTERNATIVES: SeoPage = {
   article: {
     published: '2026-07-29',
     credentials:
-      'Written by the maintainer of fileview.dev, which is one of the tools listed. Where a competitor is the better answer, it says so.',
+      'Written by the maintainer of fileviewer.dev, which is one of the tools listed. Where a competitor is the better answer, it says so.',
   },
   breadcrumb: [
     { name: 'Home', path: '/' },
@@ -35,10 +35,10 @@ export const JSON_EDITOR_ALTERNATIVES: SeoPage = {
       rows: [
         [
           'My data is confidential',
-          'A client-side viewer — fileview.dev, or Firefox’s built-in viewer',
+          'A client-side viewer — fileviewer.dev, or Firefox’s built-in viewer',
         ],
         ['The file is too big', '`jq`, or a desktop editor built for large files'],
-        ['Too many ads', 'fileview.dev, or a browser extension like JSON Formatter'],
+        ['Too many ads', 'fileviewer.dev, or a browser extension like JSON Formatter'],
         ['I need more than a tree', 'A tool with table, graph, diff and chart views'],
         ['I need to transform, not just read', '`jq` — no GUI competes on this'],
         ['I want it in my editor', 'VS Code with its built-in JSON support'],
@@ -135,27 +135,27 @@ export const JSON_EDITOR_ALTERNATIVES: SeoPage = {
     {
       question: 'What is a good alternative to JSON Editor Online?',
       answer:
-        'It depends why you are looking. For privacy, use a tool that parses in your browser — fileview.dev, or Firefox’s built-in viewer. For large files, use `jq`. For editing within a project, use VS Code. For reading API responses as you browse, use a formatter extension.',
+        'It depends why you are looking. For privacy, use a tool that parses in your browser — fileviewer.dev, or Firefox’s built-in viewer. For large files, use `jq`. For editing within a project, use VS Code. For reading API responses as you browse, use a formatter extension.',
     },
     {
       question: 'Is there a JSON viewer that does not upload my data?',
       answer:
-        'Yes. fileview.dev parses entirely in your browser, and Firefox’s built-in viewer never touches a network at all. You can verify either by loading a file with your network disconnected — both keep working.',
+        'Yes. fileviewer.dev parses entirely in your browser, and Firefox’s built-in viewer never touches a network at all. You can verify either by loading a file with your network disconnected — both keep working.',
     },
     {
       question: 'What is the best free JSON viewer without ads?',
       answer:
-        'fileview.dev has no advertising and no paid tier for viewing. Firefox’s built-in viewer has none either. Browser extensions such as JSON Formatter are also ad-free, and have the advantage of working automatically on every JSON response you load.',
+        'fileviewer.dev has no advertising and no paid tier for viewing. Firefox’s built-in viewer has none either. Browser extensions such as JSON Formatter are also ad-free, and have the advantage of working automatically on every JSON response you load.',
     },
     {
       question: 'What handles JSON files larger than 100 MB?',
       answer:
-        '`jq`, because it streams rather than loading the document into memory. Browser tools are bounded by available memory; fileview.dev accepts up to 500 MB but `jq` is the better choice well before that, and the only realistic one in the gigabyte range.',
+        '`jq`, because it streams rather than loading the document into memory. Browser tools are bounded by available memory; fileviewer.dev accepts up to 500 MB but `jq` is the better choice well before that, and the only realistic one in the gigabyte range.',
     },
     {
       question: 'Can I edit JSON online rather than just view it?',
       answer:
-        'Yes — fileview.dev embeds the Monaco editor, the same one VS Code uses, with formatting, find and replace, and validation as you type. For anything that is part of a project, though, editing in your own editor keeps the file under version control where it belongs.',
+        'Yes — fileviewer.dev embeds the Monaco editor, the same one VS Code uses, with formatting, find and replace, and validation as you type. For anything that is part of a project, though, editing in your own editor keeps the file under version control where it belongs.',
     },
   ],
   related: [

@@ -133,7 +133,7 @@ All notable changes to this project are documented here. The format follows
   is the pattern a crawler learns to ignore. Falls back to the build date when
   the history is too shallow to answer
 - **Renamed to File Viewer.** The brand name is now `File Viewer` everywhere it
-  is read; `fileview.dev` remains the domain and is used wherever the copy means
+  is read; `fileviewer.dev` remains the domain and is used wherever the copy means
   the address rather than the product. Technical identifiers — the embed's
   postMessage protocol, `data-fileview`, theme ids — were deliberately left
   alone: renaming them breaks the embed API for consumers and gains no brand
@@ -379,5 +379,5 @@ All notable changes to this project are documented here. The format follows
 - Lazily loaded error monitoring with recursive scrubbing of file content
 - i18n framework initialised with an English locale, namespaced by feature area
 
-[Unreleased]: https://github.com/fileview/fileview.dev/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/fileview/fileview.dev/releases/tag/v0.1.0
+[Unreleased]: https://github.com/fileview/fileviewer.dev/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/fileview/fileviewer.dev/releases/tag/v0.1.0

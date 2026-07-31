@@ -144,7 +144,7 @@ console.log('Social card');
           <div style="font-size:53px;font-weight:700;letter-spacing:-1.4px;color:#fff;
             line-height:1.05">File Viewer</div>
           <div style="font-size:25px;font-weight:500;color:rgba(255,255,255,.5);
-            margin-top:5px">fileview.dev</div>
+            margin-top:5px">fileviewer.dev</div>
         </div>
       </div>
 

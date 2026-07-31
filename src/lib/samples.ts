@@ -20,7 +20,7 @@ export const SAMPLE_FILES: SampleFile[] = [
     format: 'json',
     description: 'A nested object with arrays and mixed value types',
     content: `{
-  "name": "fileview.dev",
+  "name": "fileviewer.dev",
   "version": "0.1.0",
   "private": true,
   "description": "A privacy-first viewer for JSON, YAML, XML, CSV and Markdown",
@@ -125,7 +125,7 @@ title: Getting started
 tags: [docs, quickstart]
 ---
 
-# fileview.dev
+# fileviewer.dev
 
 One viewer for **JSON**, **YAML**, **XML**, **CSV** and **Markdown**.
 
@@ -150,7 +150,7 @@ pnpm dev
 | YAML     | .yaml, .yml       | Code, Tree         |
 | CSV      | .csv, .tsv        | Code, Table        |
 
-See the [documentation](https://fileview.dev/docs) for more.
+See the [documentation](https://fileviewer.dev/docs) for more.
 `,
   },
 ];

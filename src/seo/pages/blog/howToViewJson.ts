@@ -20,7 +20,7 @@ export const HOW_TO_VIEW_JSON: SeoPage = {
   article: {
     published: '2026-07-29',
     credentials:
-      'Written by the maintainer of fileview.dev, one of the tools compared below. The trade-offs against the alternatives are stated as plainly as I can manage.',
+      'Written by the maintainer of fileviewer.dev, one of the tools compared below. The trade-offs against the alternatives are stated as plainly as I can manage.',
   },
   breadcrumb: [
     { name: 'Home', path: '/' },

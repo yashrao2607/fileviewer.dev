@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const SAMPLE_JSON = JSON.stringify({ name: 'e2e', values: [1, 2, 3] }, null, 2);
 
-test.describe('fileview.dev shell', () => {
+test.describe('fileviewer.dev shell', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
   });

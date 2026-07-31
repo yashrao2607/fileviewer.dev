@@ -871,7 +871,7 @@ describe('the origin the build advertises', () => {
 
   /**
    * The case this exists for: the site was live and being crawled on its
-   * `*.vercel.app` address while `fileview.dev` had no DNS record at all. Every
+   * `*.vercel.app` address while `fileviewer.dev` had no DNS record at all. Every
    * canonical pointed at a host that did not resolve, which is worse than
    * pointing nowhere — it invites the crawler to drop the page it can read in
    * favour of one it cannot fetch.

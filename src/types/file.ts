@@ -5,7 +5,7 @@
  * format and encoding, its raw text, and the result of parsing it.
  */
 
-/** The five formats fileview.dev understands. */
+/** The five formats fileviewer.dev understands. */
 export const FILE_FORMATS = ['json', 'yaml', 'xml', 'csv', 'markdown'] as const;
 
 export type FileFormat = (typeof FILE_FORMATS)[number];

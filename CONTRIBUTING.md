@@ -1,4 +1,4 @@
-# Contributing to fileview.dev
+# Contributing to fileviewer.dev
 
 Thanks for taking the time. This document covers the conventions the project follows and
 the checks a change has to pass.

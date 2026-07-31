@@ -74,7 +74,7 @@ export const TOOL_PAGES: SeoPage[] = [
       {
         question: 'How do I check if my JSON is valid?',
         answer:
-          'Paste it into fileview.dev or drop the file onto the page. It is parsed immediately and any syntax error is underlined at the exact character, with the reason shown on hover. The status bar says whether the document is valid and how many problems it has.',
+          'Paste it into fileviewer.dev or drop the file onto the page. It is parsed immediately and any syntax error is underlined at the exact character, with the reason shown on hover. The status bar says whether the document is valid and how many problems it has.',
       },
       {
         question: 'Does it detect duplicate keys?',
@@ -151,7 +151,7 @@ export const TOOL_PAGES: SeoPage[] = [
       {
         question: 'How do I compare two JSON files?',
         answer:
-          'Open both files in fileview.dev, switch to the Diff view, and pick the second file from the "compare against" list. Choose split, unified or structural depending on whether you care about the text or the data.',
+          'Open both files in fileviewer.dev, switch to the Diff view, and pick the second file from the "compare against" list. Choose split, unified or structural depending on whether you care about the text or the data.',
       },
       {
         question: 'How do I diff JSON while ignoring formatting?',
@@ -242,7 +242,7 @@ export const TOOL_PAGES: SeoPage[] = [
       {
         question: 'How do I visualise a JSON file as a graph?',
         answer:
-          'Open the file in fileview.dev and switch to the Graph view. Objects and arrays become hub nodes, values become leaves, and each edge is labelled with the key or index that reached it. Scroll to zoom, drag to pan, click a node to inspect it.',
+          'Open the file in fileviewer.dev and switch to the Graph view. Objects and arrays become hub nodes, values become leaves, and each edge is labelled with the key or index that reached it. Scroll to zoom, drag to pan, click a node to inspect it.',
       },
       {
         question: 'Does it handle circular references?',
@@ -339,7 +339,7 @@ export const TOOL_PAGES: SeoPage[] = [
       {
         question: 'How do I test a JSONPath expression?',
         answer:
-          'Open your JSON in fileview.dev, switch to the Query view and open the explorer tab. Type the expression and the matches appear as you type, each with its path, type and value.',
+          'Open your JSON in fileviewer.dev, switch to the Query view and open the explorer tab. Type the expression and the matches appear as you type, each with its path, type and value.',
       },
       {
         question: 'Which JSONPath syntax is supported?',

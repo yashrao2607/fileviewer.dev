@@ -7,13 +7,13 @@
  */
 
 /** The domain this site is meant to live at, once DNS points there. */
-export const CANONICAL_ORIGIN = 'https://fileview.dev';
+export const CANONICAL_ORIGIN = 'https://www.fileviewer.dev';
 
 /**
  * The origin this build will actually be served from.
  *
  * Hardcoding the intended domain is wrong whenever the build is reachable
- * somewhere else, and that is not hypothetical: `fileview.dev` had no DNS
+ * somewhere else, and that is not hypothetical: `fileviewer.dev` had no DNS
  * record at all while the site was live and being crawled on its
  * `*.vercel.app` address. Every page served there carried a canonical, a
  * sitemap entry and a JSON-LD `@id` pointing at a host that did not resolve —
@@ -40,7 +40,7 @@ export const SITE_ORIGIN = resolveOrigin();
 export const SITE_NAME = 'File Viewer';
 
 /** The host, for copy that refers to the address rather than the product. */
-export const SITE_DOMAIN = 'fileview.dev';
+export const SITE_DOMAIN = 'fileviewer.dev';
 
 export const SITE_TAGLINE = 'One viewer for JSON, YAML, XML, CSV and Markdown';
 

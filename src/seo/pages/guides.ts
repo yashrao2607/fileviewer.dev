@@ -35,7 +35,7 @@ export const GUIDE_PAGES: SeoPage[] = [
       { kind: 'heading', text: 'What differs between tools', id: 'criteria' },
       {
         kind: 'table',
-        caption: 'The criteria that actually vary, and where fileview.dev stands',
+        caption: 'The criteria that actually vary, and where fileviewer.dev stands',
         head: ['Criterion', 'Why it matters', 'File Viewer'],
         rows: [
           [
@@ -92,7 +92,7 @@ export const GUIDE_PAGES: SeoPage[] = [
       },
       {
         kind: 'note',
-        text: 'This page is written by the people who built fileview.dev, so read it as what it is: an argument, with the evidence for checking it yourself in the first section.',
+        text: 'This page is written by the people who built fileviewer.dev, so read it as what it is: an argument, with the evidence for checking it yourself in the first section.',
       },
       { kind: 'cta', label: 'Try it with your own file', href: '/?format=json' },
     ],
@@ -100,7 +100,7 @@ export const GUIDE_PAGES: SeoPage[] = [
       {
         question: 'What is the best online JSON viewer?',
         answer:
-          'It depends on what you are optimising for. If your file is confidential, choose one that parses in your browser rather than uploading — you can verify which by watching the network panel while you load a file. If you need to handle formats beyond JSON, or want views other than a tree, that narrows the field further. fileview.dev is client-side, handles five formats and offers nine views.',
+          'It depends on what you are optimising for. If your file is confidential, choose one that parses in your browser rather than uploading — you can verify which by watching the network panel while you load a file. If you need to handle formats beyond JSON, or want views other than a tree, that narrows the field further. fileviewer.dev is client-side, handles five formats and offers nine views.',
       },
       {
         question: 'Are online JSON viewers safe?',
@@ -110,12 +110,12 @@ export const GUIDE_PAGES: SeoPage[] = [
       {
         question: 'Which JSON viewer handles the largest files?',
         answer:
-          'For files beyond a few hundred megabytes, no browser tool is the right answer — use jq or a desktop editor built for the job. Among browser tools, the limit is usually memory: fileview.dev accepts 50 MB by default and up to 500 MB in Settings, and reduces editor features as files grow so scrolling stays smooth.',
+          'For files beyond a few hundred megabytes, no browser tool is the right answer — use jq or a desktop editor built for the job. Among browser tools, the limit is usually memory: fileviewer.dev accepts 50 MB by default and up to 500 MB in Settings, and reduces editor features as files grow so scrolling stays smooth.',
       },
       {
         question: 'Is there a free JSON viewer with no signup?',
         answer:
-          'Yes, several, including this one. fileview.dev requires no account, has no paid tier for viewing, validating or exporting, and shows no advertising.',
+          'Yes, several, including this one. fileviewer.dev requires no account, has no paid tier for viewing, validating or exporting, and shows no advertising.',
       },
     ],
     related: [
@@ -133,9 +133,9 @@ export const GUIDE_PAGES: SeoPage[] = [
 
   {
     path: '/privacy',
-    title: 'Privacy — What fileview.dev Does and Does Not Do With Your Files',
+    title: 'Privacy — What fileviewer.dev Does and Does Not Do With Your Files',
     description:
-      'fileview.dev has no server that sees your files. What is stored, what is sent, and how to verify both claims yourself.',
+      'fileviewer.dev has no server that sees your files. What is stored, what is sent, and how to verify both claims yourself.',
     h1: 'Privacy',
     answer:
       'Your files are never uploaded. They are read by your browser and parsed on your own machine — there is no server that receives file content, and you can verify that in your browser’s network panel or by using the app with the network disconnected.',
@@ -215,7 +215,7 @@ export const GUIDE_PAGES: SeoPage[] = [
           'No. Files are read and parsed by your browser. No request carries file content. You can confirm this in your browser’s network panel, or by disconnecting from the network — the app keeps working.',
       },
       {
-        question: 'Does fileview.dev track me?',
+        question: 'Does fileviewer.dev track me?',
         answer:
           'There is no account, no tracking cookie and no third-party analytics script. Optional usage counting is off by default, is stored only on your device, and is never transmitted.',
       },
@@ -242,12 +242,12 @@ export const GUIDE_PAGES: SeoPage[] = [
 
   {
     path: '/about',
-    title: 'About fileview.dev — Why It Exists and How It Is Built',
+    title: 'About fileviewer.dev — Why It Exists and How It Is Built',
     description:
       'Why a file viewer that never uploads anything, what it is built with, and the design decisions behind it.',
     h1: 'About File Viewer',
     answer:
-      'fileview.dev is a file viewer for JSON, YAML, XML, CSV and Markdown that runs entirely in your browser, built because the common alternative — pasting a config file into a website that uploads it — is a habit worth replacing.',
+      'fileviewer.dev is a file viewer for JSON, YAML, XML, CSV and Markdown that runs entirely in your browser, built because the common alternative — pasting a config file into a website that uploads it — is a habit worth replacing.',
     breadcrumb: [
       { name: 'Home', path: '/' },
       { name: 'About', path: '/about' },
@@ -309,7 +309,7 @@ export const GUIDE_PAGES: SeoPage[] = [
     ],
     faq: [
       {
-        question: 'Is fileview.dev free?',
+        question: 'Is fileviewer.dev free?',
         answer:
           'Yes. Viewing, validating, converting, diffing, querying and exporting are all free, with no account and no advertising.',
       },

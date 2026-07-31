@@ -9,7 +9,7 @@ import { homeJsonLd } from './src/seo/home';
 import { renderLlmsFullTxt, renderLlmsTxt } from './src/seo/llms';
 import { SEO_PAGES } from './src/seo/pages';
 import { render404, renderPage } from './src/seo/render';
-import { buildDate, verificationTokens } from './src/seo/site';
+import { buildDate, SITE_ORIGIN, verificationTokens } from './src/seo/site';
 import {
   indexNowKey,
   renderFeed,
@@ -26,7 +26,7 @@ const analyze = process.env.ANALYZE === 'true';
 
 /**
  * Monaco's package entry registers language services for TypeScript, CSS and
- * HTML. fileview.dev only ever opens JSON, YAML, XML, CSV and Markdown models,
+ * HTML. fileviewer.dev only ever opens JSON, YAML, XML, CSV and Markdown models,
  * so those services are unreachable at runtime — but their `new Worker(new
  * URL(...))` references still make the bundler emit the worker files, roughly
  * 8.7 MB of assets that can never be fetched.
@@ -179,11 +179,19 @@ function seoPagesPlugin(): Plugin {
           .map((token) => `<meta name="${token.name}" content="${token.content}" />`)
           .join('\n    ');
 
-        return html.replace(
-          '</head>',
-          `  ${verification}
+        return (
+          html
+            // `index.html` cannot import anything, so its absolute URLs are
+            // written as a placeholder and resolved here — otherwise the shell's
+            // canonical names a host the build may not be served from, which is
+            // exactly the mistake the generated pages already avoid.
+            .replaceAll('__SITE_ORIGIN__', SITE_ORIGIN)
+            .replace(
+              '</head>',
+              `  ${verification}
   ${homeJsonLd()}
   </head>`,
+            )
         );
       },
     },

@@ -7,7 +7,7 @@
  * fileview never touches the host page's DOM beyond the container it was given.
  *
  *   <div data-fileview data-file="https://…/api.json" data-view="tree"></div>
- *   <script src="https://fileview.dev/embed.js" defer></script>
+ *   <script src="https://fileviewer.dev/embed.js" defer></script>
  */
 
 export interface EmbedConfig {

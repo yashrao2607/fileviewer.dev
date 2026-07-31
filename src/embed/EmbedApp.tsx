@@ -167,7 +167,7 @@ export function EmbedApp() {
     <div ref={containerRef} className="flex h-full flex-col bg-surface">
       {options.showHeader && (
         <div className="flex shrink-0 items-center gap-2 border-b border-subtle bg-elevated/40 px-3 py-1.5">
-          <span className="truncate text-xs text-primary">{tab?.name ?? 'fileview.dev'}</span>
+          <span className="truncate text-xs text-primary">{tab?.name ?? 'fileviewer.dev'}</span>
           {tab && (
             <span className="shrink-0 rounded bg-surface px-1.5 py-0.5 text-[10px] text-tertiary">
               {FORMATS[tab.format].label}
@@ -206,7 +206,7 @@ export function EmbedApp() {
               views.length > 1 ? '' : 'ml-auto',
             )}
           >
-            fileview.dev
+            fileviewer.dev
           </a>
         </div>
       )}

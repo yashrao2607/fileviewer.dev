@@ -153,7 +153,7 @@ export function decodeThemeParam(encoded: string): Theme | null {
 /** A shareable link that carries the whole theme. */
 export function themeShareUrl(theme: Theme, origin?: string): string {
   const base =
-    origin ?? (typeof window === 'undefined' ? 'https://fileview.dev' : window.location.origin);
+    origin ?? (typeof window === 'undefined' ? 'https://fileviewer.dev' : window.location.origin);
   return `${base}/?${THEME_URL_PARAM}=${encodeThemeParam(theme)}`;
 }
 

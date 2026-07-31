@@ -21,7 +21,7 @@ export const JSON_TUTORIAL: SeoPage = {
   article: {
     published: '2026-07-29',
     credentials:
-      'Written while building fileview.dev, a JSON viewer — which mostly means a long education in the ways real-world JSON goes wrong.',
+      'Written while building fileviewer.dev, a JSON viewer — which mostly means a long education in the ways real-world JSON goes wrong.',
   },
   breadcrumb: [
     { name: 'Home', path: '/' },
@@ -262,7 +262,7 @@ text = json.dumps(data, indent=2)    # value → text`,
     {
       question: 'How do I check whether my JSON is valid?',
       answer:
-        'Paste it into a validator that reports the position of the error rather than only that one exists. fileview.dev underlines the exact character, flags duplicate keys per object scope, and can validate against a JSON Schema — all in your browser, with nothing uploaded.',
+        'Paste it into a validator that reports the position of the error rather than only that one exists. fileviewer.dev underlines the exact character, flags duplicate keys per object scope, and can validate against a JSON Schema — all in your browser, with nothing uploaded.',
     },
   ],
   related: [

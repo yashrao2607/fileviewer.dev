@@ -19,7 +19,7 @@ export const HOW_TO_VALIDATE_JSON: SeoPage = {
   article: {
     published: '2026-07-29',
     credentials:
-      'Written while implementing all three checks in fileview.dev, including the duplicate-key detection that most validators get wrong.',
+      'Written while implementing all three checks in fileviewer.dev, including the duplicate-key detection that most validators get wrong.',
   },
   breadcrumb: [
     { name: 'Home', path: '/' },
@@ -223,7 +223,7 @@ npx ajv-cli --spec=draft2020 validate -s schema.json -d data.json`,
     {
       question: 'How do I validate JSON against a schema online?',
       answer:
-        'Open the document in fileview.dev, switch to the Schema view, and paste or generate a schema. Errors appear as squiggles in the source and as a list grouped by the keyword that failed. Drafts 06, 07, 2019-09 and 2020-12 are all supported, selected from your document’s `$schema`, and nothing is uploaded.',
+        'Open the document in fileviewer.dev, switch to the Schema view, and paste or generate a schema. Errors appear as squiggles in the source and as a list grouped by the keyword that failed. Drafts 06, 07, 2019-09 and 2020-12 are all supported, selected from your document’s `$schema`, and nothing is uploaded.',
     },
   ],
   related: [

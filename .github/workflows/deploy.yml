@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://fileview.dev
+      url: https://fileviewer.dev
     timeout-minutes: 15
 
     steps:

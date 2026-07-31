@@ -47,7 +47,7 @@ const BLOG_INDEX: SeoPage = {
     },
     {
       kind: 'note',
-      text: 'Everything here is written while building fileview.dev, which means the examples are cases that actually turned up in files people opened, not invented ones.',
+      text: 'Everything here is written while building fileviewer.dev, which means the examples are cases that actually turned up in files people opened, not invented ones.',
     },
     { kind: 'cta', label: 'Open the app', href: '/' },
   ],

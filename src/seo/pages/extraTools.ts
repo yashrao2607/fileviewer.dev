@@ -62,7 +62,7 @@ export const EXTRA_TOOL_PAGES: SeoPage[] = [
       {
         question: 'How do I format JSON online?',
         answer:
-          'Paste it into fileview.dev or drop the file onto the page, then use Format from the toolbar or the command palette. The document is re-indented in place, and Ctrl+Z reverts the whole transform in one step.',
+          'Paste it into fileviewer.dev or drop the file onto the page, then use Format from the toolbar or the command palette. The document is re-indented in place, and Ctrl+Z reverts the whole transform in one step.',
       },
       {
         question: 'Does formatting change my data?',
@@ -163,7 +163,7 @@ interface Root {
       {
         question: 'How do I convert JSON to a TypeScript interface?',
         answer:
-          'Open the JSON in fileview.dev and run "Generate TypeScript types" from the command palette. The types are inferred from the document and downloaded as a `.ts` file, with nested objects hoisted into their own named interfaces.',
+          'Open the JSON in fileviewer.dev and run "Generate TypeScript types" from the command palette. The types are inferred from the document and downloaded as a `.ts` file, with nested objects hoisted into their own named interfaces.',
       },
       {
         question: 'Can it generate Go structs or Python types too?',
@@ -243,7 +243,7 @@ interface Root {
       {
         question: 'How do I chart a CSV without Excel?',
         answer:
-          'Drop the CSV onto fileview.dev and switch to the Chart view. The numeric columns are plotted immediately with a category axis chosen automatically, and you can change the chart type, the axis or the series from the toolbar.',
+          'Drop the CSV onto fileviewer.dev and switch to the Chart view. The numeric columns are plotted immediately with a category axis chosen automatically, and you can change the chart type, the axis or the series from the toolbar.',
       },
       {
         question: 'Can I chart JSON as well as CSV?',

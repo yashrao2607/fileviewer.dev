@@ -1,4 +1,4 @@
-# fileview.dev
+# fileviewer.dev
 
 A unified, privacy-first, client-side viewer for **JSON**, **YAML**, **XML**, **CSV** and
 **Markdown**. Files are read, parsed and rendered entirely in your browser — nothing is
@@ -229,7 +229,7 @@ read its output, so they can never disagree about how many problems a file has.
 
 ## Security
 
-`fileview.dev` treats every file as untrusted input.
+`fileviewer.dev` treats every file as untrusted input.
 
 - **CSP** with no third-party script origins, and no `'unsafe-inline'` in `script-src`.
   `'unsafe-eval'` is present only because Monaco requires it, scoped to `'self'`.
