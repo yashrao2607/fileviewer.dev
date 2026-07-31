@@ -52,7 +52,7 @@ jobs:
       # swap this step for Cloudflare Pages or any static host — the build
       # output in dist/ is a plain static bundle with no server requirement.
       - name: Deploy to Vercel
-        uses: amondnet/vercel-action@v25
+        uses: amondnet/vercel-action@v42
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
