@@ -39,6 +39,7 @@
     "@radix-ui/react-tooltip": "^1.2.16",
     "@radix-ui/react-visually-hidden": "^1.2.11",
     "@sentry/react": "^10.68.0",
+    "@vercel/analytics": "^2.0.1",
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.14.8",
     "ajv": "^8.20.0",
