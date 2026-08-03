@@ -1,4 +1,5 @@
 import { TooltipProvider } from '@radix-ui/react-tooltip';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { useEffect } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppShell } from './components/layout/AppShell';
@@ -27,6 +28,7 @@ export function App() {
       <ThemeProvider>
         <TooltipProvider delayDuration={400} skipDelayDuration={300}>
           <AppShell />
+          <SpeedInsights />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
