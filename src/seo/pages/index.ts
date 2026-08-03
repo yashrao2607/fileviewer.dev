@@ -12,6 +12,25 @@ import { TOOL_PAGES } from './tools';
  * The home page is not here: it is the application itself, served from
  * `index.html`, and appears in the sitemap through `SITEMAP_ENTRIES` below.
  */
+/**
+ * Pages that never carry advertising, whatever the rest of the site does.
+ *
+ * `/privacy` because a page explaining the advertising should not also be
+ * selling it, and because its whole argument is a policy a reader can verify —
+ * an ad script on it would contradict the `script-src 'none'` it demonstrates.
+ * `/about` for the same reason in weaker form: it is where someone goes to
+ * decide whether to trust the project.
+ */
+const NEVER_ADS = new Set(['/privacy', '/about']);
+
+/**
+ * Every static page the build emits.
+ *
+ * Advertising is opted in here rather than in each of the forty-two page files.
+ * That keeps the decision reviewable in one place and makes the exclusions
+ * explicit, instead of depending on nobody ever setting a flag by accident.
+ * Nothing renders until `ADSENSE_CLIENT` is configured; see `seo/ads.ts`.
+ */
 export const SEO_PAGES: SeoPage[] = [
   ...FORMAT_PAGES,
   ...CONVERSION_PAGES,
@@ -19,7 +38,7 @@ export const SEO_PAGES: SeoPage[] = [
   ...EXTRA_TOOL_PAGES,
   ...GUIDE_PAGES,
   ...BLOG_PAGES,
-];
+].map((page) => ({ ...page, ads: !NEVER_ADS.has(page.path) }));
 
 export interface SitemapEntry {
   path: string;

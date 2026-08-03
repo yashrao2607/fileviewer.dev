@@ -1,4 +1,13 @@
 import {
+  adCsp,
+  faqWords,
+  pageHasAds,
+  renderAdScript,
+  renderAdSlot,
+  STRICT_CSP,
+  slotPositions,
+} from './ads';
+import {
   articleSchema,
   breadcrumbSchema,
   faqSchema,
@@ -258,7 +267,16 @@ export function schemaFor(page: SeoPage): JsonLd[] {
 export function renderPage(page: SeoPage, assets: { css?: string } = {}): string {
   const canonical = absoluteUrl(page.path);
   const jsonLd = serialiseJsonLd(schemaFor(page));
-  const body = page.blocks.map(renderBlock).join('\n      ');
+
+  // Slots are injected between blocks rather than authored into them, so a
+  // page's content and its advertising density stay separate concerns.
+  const withAds = pageHasAds(page);
+  const slots = withAds ? new Set(slotPositions(page.blocks, faqWords(page))) : new Set<number>();
+  const body = page.blocks
+    .map((block, index) =>
+      slots.has(index) ? `${renderAdSlot()}\n      ${renderBlock(block)}` : renderBlock(block),
+    )
+    .join('\n      ');
 
   return `<!doctype html>
 <html lang="en" class="dark">
@@ -313,15 +331,17 @@ export function renderPage(page: SeoPage, assets: { css?: string } = {}): string
       .join('\n    ')}
 
     <!--
-      A content page needs no script, so its policy can be far stricter than the
-      application's: no script source at all, and no eval.
+      A page with no advertising needs no script at all, and says so: not "we do
+      not use one" but "one cannot run here". Only a page that actually carries a
+      slot gets the weaker policy, and only that page.
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="${withAds ? adCsp() : STRICT_CSP}"
     />
 
     <style>${PAGE_STYLES}</style>
+    ${withAds ? renderAdScript() : ''}
     ${jsonLd}
   </head>
   <body>
@@ -405,7 +425,7 @@ export function render404(): string {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="${STRICT_CSP}"
     />
     <style>${PAGE_STYLES}</style>
   </head>

@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, type Plugin, type PluginOption } from 'vite';
+import { renderAdsTxt } from './src/seo/ads';
 import { homeJsonLd } from './src/seo/home';
 import { renderLlmsFullTxt, renderLlmsTxt } from './src/seo/llms';
 import { SEO_PAGES } from './src/seo/pages';
@@ -228,6 +229,12 @@ function seoPagesPlugin(): Plugin {
       // Static hosts serve `404.html` for an unmatched path; Vercel does so
       // automatically, which is why this needs no route configuration.
       this.emitFile({ type: 'asset', fileName: '404.html', source: render404() });
+
+      // Who may sell this domain's inventory. Emitted only when a publisher
+      // ID is configured, because an ads.txt naming nobody asserts that nobody
+      // is authorised — worse than shipping no file at all.
+      const adsTxt = renderAdsTxt();
+      if (adsTxt) this.emitFile({ type: 'asset', fileName: 'ads.txt', source: adsTxt });
 
       // Lets a browser register the app as a search provider.
       this.emitFile({ type: 'asset', fileName: 'opensearch.xml', source: renderOpenSearch() });

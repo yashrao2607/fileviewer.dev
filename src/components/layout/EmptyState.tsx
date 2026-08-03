@@ -2,7 +2,7 @@ import { Clipboard, FolderOpen, Globe, ShieldCheck, Upload } from 'lucide-react'
 import { motion } from 'motion/react';
 import { useFileLoader } from '@/hooks/useFileLoader';
 import { useReducedMotion } from '@/hooks/useTheme';
-import { FORMATS } from '@/lib/constants';
+import { CONTENT_LINKS, FORMATS } from '@/lib/constants';
 import { SAMPLE_FILES } from '@/lib/samples';
 import { cn } from '@/lib/utils';
 import { useUiStore } from '@/stores/uiStore';
@@ -115,6 +115,23 @@ export function EmptyState({ onBrowse }: EmptyStateProps) {
         <ShieldCheck className="h-3 w-3" aria-hidden="true" />
         Your files never leave your device — everything runs in this browser tab.
       </p>
+
+      {/* Real anchors, not router pushes: these are separate static documents,
+          and they are the only path from the app into the written material. */}
+      <nav aria-label="Guides and reference" className="mt-3">
+        <ul className="flex list-none flex-wrap justify-center gap-x-3 gap-y-1 p-0">
+          {CONTENT_LINKS.map((link) => (
+            <li key={link.path}>
+              <a
+                href={link.path}
+                className="text-[0.6875rem] text-tertiary underline-offset-2 transition-colors hover:text-secondary hover:underline"
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   );
 }

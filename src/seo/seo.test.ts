@@ -204,6 +204,12 @@ describe('structured data', () => {
 });
 
 describe('rendered HTML', () => {
+  /**
+   * With no advertising configured — which is every build until a publisher ID
+   * is set — a content page still ships nothing executable. This is narrowed
+   * rather than deleted: `ads.test.ts` asserts what an ad page may contain, and
+   * between them the two cover every page in both states.
+   */
   it('ships no script, so nothing has to run for the page to be readable', () => {
     for (const page of SEO_PAGES) {
       const html = renderPage(page);

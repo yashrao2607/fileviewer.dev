@@ -44,6 +44,18 @@ export interface SeoPage {
   schema?: JsonLd[];
   breadcrumb: { name: string; path: string }[];
   related: RelatedLink[];
+  /**
+   * Whether this page may carry advertising.
+   *
+   * Off unless set. Slot positions are decided by the renderer rather than
+   * written into `blocks`, so density stays a policy in one place instead of
+   * something forty-two page files can each get wrong.
+   *
+   * Never enable on `/privacy` or `/about`: a page explaining the advertising
+   * should not be selling any, and the ad script would contradict the CSP those
+   * pages are meant to demonstrate.
+   */
+  ads?: boolean;
   /** Sitemap priority, 0–1. */
   priority: number;
   changefreq: 'daily' | 'weekly' | 'monthly' | 'yearly';

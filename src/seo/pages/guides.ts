@@ -195,8 +195,7 @@ export const GUIDE_PAGES: SeoPage[] = [
       {
         kind: 'list',
         items: [
-          'The application’s own code and assets, from this domain',
-          'Web fonts from Google Fonts, which is a third party that will see your IP address. They are preloaded rather than render-blocking, and the app is fully usable if the request fails',
+          'The application’s own code, fonts and assets, all from this domain. The typefaces are bundled rather than fetched from a font CDN, so no third party learns that you opened the app',
           'A file you explicitly ask to open from a URL — that request goes to the host you named, and only to hosts on a short allow-list',
           'Error reports, if a reporting endpoint has been configured for the deployment. These are scrubbed of anything that could contain file content before they are sent',
         ],
@@ -205,6 +204,20 @@ export const GUIDE_PAGES: SeoPage[] = [
       {
         kind: 'paragraph',
         text: 'Counting is off unless you turn it on. When it is on, it records which formats and views you used and how long operations took — never filenames, never contents — and stores it in your browser’s IndexedDB. It is never transmitted. The dashboard shows you everything that was recorded, and the clear button genuinely empties the store.',
+      },
+      { kind: 'heading', text: 'Advertising', id: 'advertising' },
+      {
+        kind: 'paragraph',
+        text: 'Reference and guide pages may carry advertising from Google. The application itself does not, and will not: it contains no ad code at all. That is a property of the build rather than a promise — the test suite fails if any third-party request appears while the app is running.',
+      },
+      {
+        kind: 'list',
+        items: [
+          'Where ads appear, Google may use cookies or device identifiers to select and measure them. That is ordinary behaviour for an ad network, and Google describes it on its own advertising page.',
+          'Ads cannot see your files. Not because of a policy, but because the app carries no ad code and a file never leaves the tab it was opened in — there is no point at which an advertiser could observe one.',
+          'In the EEA, the UK and Switzerland you are asked for consent before personalised ads are shown, and you can change that choice later.',
+          'An ad blocker removes them. Nothing on this site is gated behind seeing an advert.',
+        ],
       },
       { kind: 'cta', label: 'Open the app', href: '/' },
     ],
@@ -217,7 +230,7 @@ export const GUIDE_PAGES: SeoPage[] = [
       {
         question: 'Does fileviewer.dev track me?',
         answer:
-          'There is no account, no tracking cookie and no third-party analytics script. Optional usage counting is off by default, is stored only on your device, and is never transmitted.',
+          'Not in the application: no account, no tracking cookie, no third-party analytics script, and optional usage counting that is off by default, stored only on your device and never transmitted. Reference and guide pages may carry Google advertising, which does use cookies to select and measure ads — but the app itself contains no ad code, so nothing there observes what you open.',
       },
       {
         question: 'What data is stored in my browser?',

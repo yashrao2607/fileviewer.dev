@@ -27,6 +27,28 @@ export const APP_ENV = import.meta.env.VITE_ENV ?? 'development';
 export const IS_PRODUCTION = import.meta.env.PROD;
 
 /**
+ * Content pages linked from the empty state.
+ *
+ * The app had no link to any of the forty-two static pages, while every one of
+ * them linked back to it. That is a one-way flow: the content pushes authority
+ * at the root and gets none in return, and a first-time visitor — or anyone
+ * reviewing the site — sees a file-drop target with no evidence the rest exists.
+ *
+ * Kept short and shown only on the empty state, so it costs the working UI
+ * nothing: the moment a file is open these are gone. `constants.test.ts` checks
+ * every path against the page registry, because a link here to a page the build
+ * does not emit is a 404 the moment someone follows it.
+ */
+export const CONTENT_LINKS: { label: string; path: string }[] = [
+  { label: 'JSON viewer', path: '/json-viewer' },
+  { label: 'YAML viewer', path: '/yaml-viewer' },
+  { label: 'XML viewer', path: '/xml-viewer' },
+  { label: 'CSV viewer', path: '/csv-viewer' },
+  { label: 'Markdown editor', path: '/markdown-editor' },
+  { label: 'Guides', path: '/blog' },
+];
+
+/**
  * localStorage keys. `settings` is duplicated in `public/theme-bootstrap.js`
  * — change both together.
  */

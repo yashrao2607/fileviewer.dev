@@ -179,3 +179,79 @@ test.describe('privacy', () => {
     await expect(page.getByRole('tree', { name: /structure/ })).toBeVisible();
   });
 });
+
+/**
+ * The advertising boundary, checked in a real browser.
+ *
+ * `ads.test.ts` asserts what the renderer emits; this asserts what a browser
+ * then does with it. The two halves matter separately: markup can be correct
+ * and still pull in an origin nobody intended, because an ad script's whole job
+ * is to load more script.
+ *
+ * These run against whatever the build was configured with. With no publisher
+ * ID — the default, and the state the site ships in until AdSense approves it —
+ * they assert the stricter thing, which is exactly right.
+ */
+test.describe('advertising boundary', () => {
+  /**
+   * The invariant the entire monetisation plan rests on. If this ever fails,
+   * the product's one differentiator has been traded for ad inventory on the
+   * page where it mattered most.
+   */
+  test('the application itself carries no advertising', async ({ page }) => {
+    await page.goto('/');
+    await openDocument(page);
+
+    const markup = await page.content();
+    expect(markup, 'an ad slot reached the workspace').not.toContain('<ins class="adsbygoogle"');
+
+    const scripts = await page.evaluate<string[]>(
+      `[...document.querySelectorAll('script[src]')].map((s) => s.src)`,
+    );
+    for (const src of scripts) {
+      expect(new URL(src).origin, `the app loaded script from ${src}`).toBe(
+        new URL(page.url()).origin,
+      );
+    }
+  });
+
+  /**
+   * A content page may contact Google and nothing else. An ad tag that pulls in
+   * a fourth-party tracker is the failure mode this catches — and the reason the
+   * assertion is an allow-list rather than a count.
+   */
+  test('a content page contacts nobody except the ad network', async ({ page, baseURL }) => {
+    const ownOrigin = new URL(baseURL ?? 'http://localhost:4173').origin;
+    const permitted =
+      /^https:\/\/([a-z0-9-]+\.)*(googlesyndication|googleadservices|doubleclick|google)\.(com|net)$/;
+
+    const foreign = new Set<string>();
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+      if (url.origin === ownOrigin) return;
+      if (permitted.test(url.origin)) return;
+      foreign.add(url.origin);
+    });
+
+    await page.goto('/json-viewer');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForTimeout(2500);
+
+    expect([...foreign], 'a content page reached an origin outside the allow-list').toEqual([]);
+  });
+
+  /** The page that explains the advertising must not carry any. */
+  test('the privacy page runs no script at all', async ({ page }) => {
+    await page.goto('/privacy');
+
+    const markup = await page.content();
+
+    // The element and the loader, not the bare string: the shared stylesheet
+    // carries an `.adsbygoogle` rule on every page, which is dead CSS here
+    // rather than an advert.
+    expect(markup, 'an ad slot reached the privacy page').not.toContain('<ins class="adsbygoogle"');
+    expect(markup, 'the ad loader reached the privacy page').not.toContain('adsbygoogle.js');
+    expect(markup).toContain("script-src 'none'");
+  });
+});

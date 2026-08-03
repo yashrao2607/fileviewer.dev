@@ -236,6 +236,45 @@ ol { padding-left: 1.35rem; margin: 0 0 1rem; }
 .related ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
 .related li { margin: 0; }
 
+/* Advertising.
+
+   min-height is the load-bearing property here. An ad slot that sizes itself only
+   once the creative arrives shoves everything below it down the page, and that
+   shift is both the reader losing their place and a measurable CLS penalty on a
+   page whose whole advantage is that it renders instantly. Reserving the space
+   up front means the slot is empty for a moment instead of disruptive.
+
+   The height matches AdSense's responsive default for a content column. */
+.ad {
+  display: block;
+  min-height: 280px;
+  margin: 2rem 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface, transparent);
+}
+
+/* Labelled, because an unmarked advert beside technical prose is the ambiguity
+   that makes a reader distrust the writing around it. */
+.ad-label {
+  display: block;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.ad .adsbygoogle { display: block; width: 100%; }
+
+@media (max-width: 640px) {
+  /* Shorter on a phone: 280px of reserved space is a large share of the
+     viewport, and a tall gap reads as a broken page while it is empty. */
+  .ad { min-height: 250px; margin: 1.5rem 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

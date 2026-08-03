@@ -140,3 +140,28 @@ export function buildDate(): string {
   const date = epoch ? new Date(Number(epoch) * 1000) : new Date();
   return date.toISOString().slice(0, 10);
 }
+
+/**
+ * The AdSense publisher ID, when one has been configured.
+ *
+ * Read from the environment rather than committed, so the whole advertising
+ * layer is inert until a deployment sets it: no script tag, no slot markup, and
+ * the strict `script-src 'none'` policy stays on every page. That matters
+ * because the site has to be reviewed by AdSense *before* it can carry ads —
+ * shipping empty slots to a reviewer is a good way to be declined.
+ *
+ * Validated because a malformed ID fails silently at serve time, months after
+ * the build that introduced it.
+ */
+export function adsenseClient(): string | null {
+  const client = process.env.ADSENSE_CLIENT?.trim();
+  if (!client) return null;
+
+  if (!/^ca-pub-\d{16}$/.test(client)) {
+    throw new Error(
+      `ADSENSE_CLIENT must look like "ca-pub-" followed by 16 digits; got "${client}".`,
+    );
+  }
+
+  return client;
+}
