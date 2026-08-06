@@ -269,6 +269,29 @@ ol { padding-left: 1.35rem; margin: 0 0 1rem; }
 
 .ad .adsbygoogle { display: block; width: 100%; }
 
+/* Collapse a slot that did not fill.
+
+   Reserving height stops layout shift when an advert arrives, but a slot that
+   never fills would then sit there as an empty bordered box — which is what a
+   reader with an ad blocker sees, and what everyone sees before the account is
+   approved. AdSense marks those with data-ad-status="unfilled", so they are removed
+   from the flow entirely rather than left as a hole in the article. */
+.ad:has(ins[data-ad-status='unfilled']) {
+  display: none;
+}
+
+/* The frame only appears once there is something inside it. Before that the
+   space is reserved but invisible, so a slow-loading advert costs no shift and
+   an absent one costs nothing at all. */
+.ad:not(:has(ins[data-ad-status='filled'])) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.ad:not(:has(ins[data-ad-status='filled'])) .ad-label {
+  visibility: hidden;
+}
+
 @media (max-width: 640px) {
   /* Shorter on a phone: 280px of reserved space is a large share of the
      viewport, and a tall gap reads as a broken page while it is empty. */

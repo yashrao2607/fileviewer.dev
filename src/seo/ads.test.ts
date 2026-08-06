@@ -24,9 +24,12 @@ describe('advertising', () => {
     else process.env.ADSENSE_CLIENT = saved;
   });
 
-  describe('when no publisher ID is configured', () => {
+  describe('when advertising is switched off', () => {
+    // An empty string, not an unset variable: the publisher ID is committed, so
+    // "off" has to be stated rather than implied by absence. A deployment that
+    // wants no advertising sets ADSENSE_CLIENT to nothing.
     beforeEach(() => {
-      delete process.env.ADSENSE_CLIENT;
+      process.env.ADSENSE_CLIENT = '';
     });
 
     /**

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_MAX_FILE_SIZE_MB as APP_MAX_FILE_SIZE_MB, VIEWS } from '@/lib/constants';
 import { CONVERSION_MATRIX } from '@/lib/formats/conversionMatrix';
+import { pageHasAds } from './ads';
 import { renderLlmsFullTxt, renderLlmsTxt } from './llms';
 import { SEO_PAGES, SITEMAP_ENTRIES } from './pages';
 import { ARTICLES } from './pages/blog';
@@ -210,11 +211,33 @@ describe('rendered HTML', () => {
    * rather than deleted: `ads.test.ts` asserts what an ad page may contain, and
    * between them the two cover every page in both states.
    */
-  it('ships no script, so nothing has to run for the page to be readable', () => {
+  it('ships no script on a page that carries no advertising', () => {
     for (const page of SEO_PAGES) {
+      if (pageHasAds(page)) continue;
+
       const html = renderPage(page);
       // JSON-LD blocks are `type="application/ld+json"` and are data, not code.
       expect(html, page.path).not.toMatch(/<script(?![^>]*application\/ld\+json)/);
+    }
+  });
+
+  /**
+   * The other half of the same claim: a page that does advertise loads the ad
+   * network and nothing else. Together these two say that script on this site
+   * is either absent or Google's, never anybody's else.
+   */
+  it('loads nothing but the ad network on a page that advertises', () => {
+    for (const page of SEO_PAGES) {
+      if (!pageHasAds(page)) continue;
+
+      const html = renderPage(page);
+      const sources = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map(
+        (match) => new URL(match[1] as string).origin,
+      );
+
+      expect(new Set(sources), page.path).toEqual(
+        new Set(['https://pagead2.googlesyndication.com']),
+      );
     }
   });
 
@@ -268,8 +291,10 @@ describe('rendered HTML', () => {
   });
 
   it('declares a policy forbidding script on a page that has none', () => {
-    const html = renderPage(SEO_PAGES[0] as (typeof SEO_PAGES)[number]);
-    expect(html).toContain("script-src 'none'");
+    const page = SEO_PAGES.find((candidate) => !pageHasAds(candidate));
+    if (!page) throw new Error('expected at least one page without advertising');
+
+    expect(renderPage(page), page.path).toContain("script-src 'none'");
   });
 
   it('includes a skip link and a language', () => {
@@ -911,6 +936,15 @@ describe('the origin the build advertises', () => {
 
     for (const url of renderPage(page).match(/https:\/\/[^"< ]+/g) ?? []) {
       if (url.startsWith('https://schema.org')) continue;
+      // The ad network is deliberately off-host, and its origins appear both
+      // in the loader and in the content policy that permits it. This assertion
+      // is about the URLs the page claims as its own — canonical, og:url,
+      // sitemap entries, schema @id — not every string in the document.
+      if (
+        /google(syndication|adservices|tagservices)\.com|doubleclick\.net|google\.com/.test(url)
+      ) {
+        continue;
+      }
       expect(new URL(url).host, url).toBe(host);
     }
 

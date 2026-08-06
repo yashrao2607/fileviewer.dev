@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, type Plugin, type PluginOption } from 'vite';
-import { renderAdsTxt } from './src/seo/ads';
+import { renderAdsenseMeta, renderAdsTxt } from './src/seo/ads';
 import { homeJsonLd } from './src/seo/home';
 import { renderLlmsFullTxt, renderLlmsTxt } from './src/seo/llms';
 import { SEO_PAGES } from './src/seo/pages';
@@ -182,6 +182,14 @@ function seoPagesPlugin(): Plugin {
 
         return (
           html
+            // Ownership only. The loader and the slots stay on the content
+            // pages; a meta tag runs nothing and leaves the app's policy
+            // and its privacy guarantee exactly as they were.
+            .replace(
+              '</head>',
+              `  ${renderAdsenseMeta()}
+  </head>`,
+            )
             // `index.html` cannot import anything, so its absolute URLs are
             // written as a placeholder and resolved here — otherwise the shell's
             // canonical names a host the build may not be served from, which is

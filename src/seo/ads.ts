@@ -180,6 +180,22 @@ export function renderAdSlot(): string {
       </aside>`;
 }
 
+/**
+ * The ownership tag AdSense looks for.
+ *
+ * Distinct from the loader, and needed earlier: this is how AdSense confirms the
+ * site is yours during review, so it belongs on every page — including the ones
+ * that carry no advertising and the application shell — while the loader belongs
+ * only where a slot exists. It is a meta tag, so it executes nothing and does not
+ * weaken any policy.
+ */
+export function renderAdsenseMeta(): string {
+  const client = adsenseClient();
+  if (!client) return '';
+
+  return `<meta name="google-adsense-account" content="${client}" />`;
+}
+
 /** The loader, emitted once per page that has at least one slot. */
 export function renderAdScript(): string {
   const client = adsenseClient();

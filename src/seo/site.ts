@@ -153,8 +153,17 @@ export function buildDate(): string {
  * Validated because a malformed ID fails silently at serve time, months after
  * the build that introduced it.
  */
+export const ADSENSE_PUBLISHER = 'ca-pub-6907663594784500';
+
 export function adsenseClient(): string | null {
-  const client = process.env.ADSENSE_CLIENT?.trim();
+  // Committed rather than environment-only, because a publisher ID is public by
+  // construction — it appears in the page source of every AdSense site — and
+  // because AdSense verifies ownership by fetching the live page. A deployment
+  // that forgot an environment variable would fail review for no reason.
+  // `ADSENSE_CLIENT` still overrides, and setting it to an empty string turns
+  // the whole layer off.
+  const override = process.env.ADSENSE_CLIENT;
+  const client = (override === undefined ? ADSENSE_PUBLISHER : override).trim();
   if (!client) return null;
 
   if (!/^ca-pub-\d{16}$/.test(client)) {

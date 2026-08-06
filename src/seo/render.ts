@@ -4,6 +4,7 @@ import {
   pageHasAds,
   renderAdScript,
   renderAdSlot,
+  renderAdsenseMeta,
   STRICT_CSP,
   slotPositions,
 } from './ads';
@@ -314,6 +315,7 @@ export function renderPage(page: SeoPage, assets: { css?: string } = {}): string
     <meta name="twitter:description" content="${escapeAttribute(page.description)}" />
     <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png" />
 
+    ${renderAdsenseMeta()}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
