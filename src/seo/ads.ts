@@ -15,20 +15,37 @@ import type { Block, SeoPage } from './types';
  * before AdSense has reviewed the site.
  */
 
-/** Origins AdSense needs. Applied only to pages that actually carry a slot. */
+/**
+ * Origins AdSense needs. Applied only to pages that actually carry a slot.
+ *
+ * `adtrafficquality.google` is the one nobody expects. It is Google's own
+ * invalid-traffic detection, loaded by the ad script rather than by the page, so
+ * it appears in no snippet you are given — and omitting it does not break the
+ * advert visibly, it just blocks the fraud check and silently degrades what the
+ * account is credited for. `e2e/privacy.spec.ts` is what surfaced it: the test
+ * watches real requests, so it saw an origin no amount of reading the
+ * documentation would have produced.
+ */
 const AD_ORIGINS = {
   script: [
     'https://pagead2.googlesyndication.com',
     'https://partner.googleadservices.com',
     'https://tpc.googlesyndication.com',
     'https://www.googletagservices.com',
+    'https://adservice.google.com',
   ],
   frame: [
     'https://googleads.g.doubleclick.net',
     'https://tpc.googlesyndication.com',
     'https://www.google.com',
+    'https://ep2.adtrafficquality.google',
   ],
-  connect: ['https://pagead2.googlesyndication.com', 'https://googleads.g.doubleclick.net'],
+  connect: [
+    'https://pagead2.googlesyndication.com',
+    'https://googleads.g.doubleclick.net',
+    'https://ep1.adtrafficquality.google',
+    'https://ep2.adtrafficquality.google',
+  ],
 } as const;
 
 /**

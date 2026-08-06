@@ -222,8 +222,10 @@ test.describe('advertising boundary', () => {
    */
   test('a content page contacts nobody except the ad network', async ({ page, baseURL }) => {
     const ownOrigin = new URL(baseURL ?? 'http://localhost:4173').origin;
+    // Includes adtrafficquality.google, which the ad script loads for invalid
+    // traffic detection and which appears in no AdSense snippet.
     const permitted =
-      /^https:\/\/([a-z0-9-]+\.)*(googlesyndication|googleadservices|doubleclick|google)\.(com|net)$/;
+      /^https:\/\/([a-z0-9-]+\.)*(googlesyndication|googleadservices|doubleclick|adtrafficquality|google)\.(com|net|google)$/;
 
     const foreign = new Set<string>();
     page.on('request', (request) => {

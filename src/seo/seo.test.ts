@@ -940,9 +940,7 @@ describe('the origin the build advertises', () => {
       // in the loader and in the content policy that permits it. This assertion
       // is about the URLs the page claims as its own — canonical, og:url,
       // sitemap entries, schema @id — not every string in the document.
-      if (
-        /google(syndication|adservices|tagservices)\.com|doubleclick\.net|google\.com/.test(url)
-      ) {
+      if (/google|doubleclick|adtrafficquality/.test(url)) {
         continue;
       }
       expect(new URL(url).host, url).toBe(host);
