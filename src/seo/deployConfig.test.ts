@@ -117,3 +117,71 @@ describe('the domain', () => {
     }
   });
 });
+
+/**
+ * The deployed header against the per-page policy.
+ *
+ * Multiple content security policies do not merge, they intersect: a resource
+ * must be permitted by every policy that applies. So the header in `vercel.json`
+ * is an upper bound on everything, and a page's own meta tag narrows it.
+ *
+ * That is easy to get backwards, and it did go wrong. The header allowed
+ * `script-src 'self' 'unsafe-eval'` and `frame-src 'none'` while the ad pages'
+ * meta tag allowed googlesyndication — so the ad script was blocked in
+ * production by a policy nobody was looking at, on pages that appeared correct
+ * in every local check. AdSense would simply never have filled.
+ */
+describe('the deployed policy and the page policy agree', () => {
+  const config = JSON.parse(readFileSync(join(process.cwd(), 'vercel.json'), 'utf8')) as {
+    headers: { headers: { key: string; value: string }[] }[];
+  };
+
+  const header =
+    config.headers
+      .flatMap((entry) => entry.headers)
+      .find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+
+  const directive = (name: string): string =>
+    header
+      .split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${name} `)) ?? '';
+
+  it('permits everything an ad page needs, or the page policy is moot', async () => {
+    const { adCsp } = await import('./ads');
+
+    for (const name of ['script-src', 'frame-src', 'connect-src'] as const) {
+      const pageAllows =
+        adCsp()
+          .split(';')
+          .map((part) => part.trim())
+          .find((part) => part.startsWith(`${name} `))
+          ?.match(/https:\/\/[^\s;]+/g) ?? [];
+
+      const headerAllows = directive(name);
+      for (const origin of pageAllows) {
+        expect(headerAllows, `${name} blocks ${origin} that the page permits`).toContain(origin);
+      }
+    }
+  });
+
+  it('permits the sync origin, so an enabled deployment can reach it', () => {
+    expect(directive('connect-src')).toMatch(/supabase\.co/);
+  });
+
+  /**
+   * The fonts were self-hosted precisely so no third party sees a visitor's IP.
+   * A stale allowance in the header does not cause a request, but it documents
+   * a permission the product has publicly given up.
+   */
+  it('no longer permits the font CDN that was removed', () => {
+    expect(header).not.toContain('fonts.googleapis.com');
+    expect(header).not.toContain('fonts.gstatic.com');
+  });
+
+  it('keeps the directives that stop a creative doing something worse', () => {
+    expect(header).toContain("object-src 'none'");
+    expect(header).toContain("base-uri 'self'");
+    expect(header).toContain("form-action 'none'");
+  });
+});
