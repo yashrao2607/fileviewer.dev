@@ -14,7 +14,17 @@ import {
 
 const CONFIG: SyncConfig = { url: 'https://project.supabase.co', anonKey: 'anon-key' };
 
+/** A token whose payload carries a real `sub`, since the client reads it. */
+const TOKEN = [
+  'header',
+  Buffer.from(JSON.stringify({ sub: '00000000-0000-4000-8000-000000000001' })).toString(
+    'base64url',
+  ),
+  'signature',
+].join('.');
+
 const SESSION: SyncSession = {
+  userId: '00000000-0000-4000-8000-000000000001',
   accessToken: 'access',
   refreshToken: 'refresh',
   expiresAt: Date.now() + 3_600_000,
@@ -69,12 +79,14 @@ describe('sync configuration', () => {
 describe('anonymous identity', () => {
   it('reads a session out of the sign-up response', async () => {
     const { transport } = fakeTransport([
-      { body: { access_token: 'a', refresh_token: 'r', expires_in: 3600 } },
+      { body: { access_token: TOKEN, refresh_token: 'r', expires_in: 3600 } },
     ]);
 
     const session = await signInAnonymously(CONFIG, transport);
 
-    expect(session?.accessToken).toBe('a');
+    expect(session?.accessToken).toBe(TOKEN);
+    // The row's primary key comes from the token, not from a second request.
+    expect(session?.userId).toBe('00000000-0000-4000-8000-000000000001');
     expect(session?.expiresAt).toBeGreaterThan(Date.now());
   });
 
@@ -95,13 +107,13 @@ describe('anonymous identity', () => {
 
   it('refreshes one close to expiry, before a slow request can race it', async () => {
     const { transport, calls } = fakeTransport([
-      { body: { access_token: 'new', refresh_token: 'r2', expires_in: 3600 } },
+      { body: { access_token: TOKEN, refresh_token: 'r2', expires_in: 3600 } },
     ]);
     const expiring: SyncSession = { ...SESSION, expiresAt: Date.now() + 10_000 };
 
     const refreshed = await ensureFresh(CONFIG, expiring, transport);
 
-    expect(refreshed?.accessToken).toBe('new');
+    expect(refreshed?.accessToken).toBe(TOKEN);
     expect(calls[0]?.url).toContain('grant_type=refresh_token');
   });
 });
@@ -244,6 +256,9 @@ describe('reading state back', () => {
 
     expect(await deleteState(CONFIG, SESSION, transport)).toBe(true);
     expect(calls[0]?.init?.method).toBe('DELETE');
+    // PostgREST rejects an unfiltered DELETE with 21000 regardless of what RLS
+    // would have permitted, so the filter is required rather than defensive.
+    expect(calls[0]?.url).toContain(`user_id=eq.${SESSION.userId}`);
   });
 });
 
@@ -267,5 +282,39 @@ describe('recovery', () => {
     // Telling someone their data is recoverable when it is not is worse than
     // telling them it is not.
     expect(await linkEmail(CONFIG, SESSION, 'taken@example.test', transport)).toBe(false);
+  });
+});
+
+describe('naming the row', () => {
+  /**
+   * The failure found on first real contact. Without `user_id` the insert
+   * leaves the primary key null, `auth.uid() = user_id` is false, and Postgres
+   * refuses the row with 42501 — a rejection no fake transport would produce.
+   */
+  it('sends the user id, or the policy has nothing to match', async () => {
+    const { transport, calls } = fakeTransport([{ status: 201 }]);
+
+    await pushState(
+      CONFIG,
+      SESSION,
+      { 'fileview-views': { state: { splitMode: 'off' } } },
+      transport,
+    );
+
+    const body = JSON.parse(String(calls[0]?.init?.body)) as { user_id?: string };
+    expect(body.user_id).toBe(SESSION.userId);
+  });
+
+  it('refuses a token with no subject rather than guessing one', async () => {
+    const noSub = [
+      'h',
+      Buffer.from(JSON.stringify({ role: 'authenticated' })).toString('base64url'),
+      's',
+    ].join('.');
+    const { transport } = fakeTransport([
+      { body: { access_token: noSub, refresh_token: 'r', expires_in: 3600 } },
+    ]);
+
+    expect(await signInAnonymously(CONFIG, transport)).toBeNull();
   });
 });

@@ -25,6 +25,8 @@ export interface SyncConfig {
 }
 
 export interface SyncSession {
+  /** The user this token belongs to, from its `sub` claim. */
+  userId: string;
   accessToken: string;
   refreshToken: string;
   /** Epoch milliseconds. */
@@ -59,6 +61,36 @@ function authHeaders(config: SyncConfig, session?: SyncSession): Record<string, 
   };
 }
 
+/**
+ * The `sub` claim out of an access token.
+ *
+ * Read rather than requested: the row's primary key must be the user id, and
+ * asking the server for it would be a second round trip for something already
+ * sitting in the token. Not a security boundary — the value is only a claim
+ * until Postgres checks it — which is why the policy compares it to
+ * `auth.uid()` rather than trusting what the client sends.
+ */
+function userIdFrom(accessToken: string): string | null {
+  const payload = accessToken.split('.')[1];
+  if (!payload) return null;
+
+  try {
+    const claims = JSON.parse(
+      // A JWT payload is base64url; atob wants base64, and the padding the
+      // encoder omitted has to be put back.
+      atob(
+        payload
+          .replace(/-/g, '+')
+          .replace(/_/g, '/')
+          .padEnd(Math.ceil(payload.length / 4) * 4, '='),
+      ),
+    ) as { sub?: unknown };
+    return typeof claims.sub === 'string' ? claims.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 function sessionFrom(payload: unknown): SyncSession | null {
   if (payload === null || typeof payload !== 'object') return null;
 
@@ -67,7 +99,11 @@ function sessionFrom(payload: unknown): SyncSession | null {
 
   const expiresIn = typeof body.expires_in === 'number' ? body.expires_in : 3600;
 
+  const userId = userIdFrom(body.access_token);
+  if (!userId) return null;
+
   return {
+    userId,
     accessToken: body.access_token,
     refreshToken: body.refresh_token,
     expiresAt: Date.now() + expiresIn * 1000,
@@ -159,7 +195,17 @@ export async function pushState(
       // know whether this is the first write from this device.
       Prefer: 'resolution=merge-duplicates,return=minimal',
     },
-    body: JSON.stringify({ state, updated_at: new Date().toISOString() }),
+    // `user_id` is the primary key and the column the policy checks. Without
+    // it the insert leaves it null, `auth.uid() = user_id` is false, and the
+    // row is refused — which is what happened the first time this ran against
+    // a real project. Sending it is not a weakening: the policy still compares
+    // it to the token's own subject, so a client naming someone else's id is
+    // rejected exactly as before.
+    body: JSON.stringify({
+      user_id: session.userId,
+      state,
+      updated_at: new Date().toISOString(),
+    }),
   });
 
   return response.ok;
@@ -202,10 +248,18 @@ export async function deleteState(
   session: SyncSession,
   transport: Transport = fetch,
 ): Promise<boolean> {
-  const response = await transport(`${config.url}/rest/v1/sync_state`, {
-    method: 'DELETE',
-    headers: authHeaders(config, session),
-  });
+  // Filtered, because PostgREST refuses an unfiltered DELETE outright — it
+  // returns 21000, "DELETE requires a WHERE clause", as a guard against a
+  // request that would otherwise empty a table. Row-level security would have
+  // narrowed this to one row anyway; PostgREST declines to rely on that, and it
+  // is right not to.
+  const response = await transport(
+    `${config.url}/rest/v1/sync_state?user_id=eq.${encodeURIComponent(session.userId)}`,
+    {
+      method: 'DELETE',
+      headers: authHeaders(config, session),
+    },
+  );
 
   return response.ok;
 }
