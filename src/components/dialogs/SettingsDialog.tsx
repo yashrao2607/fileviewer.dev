@@ -8,6 +8,7 @@ import { useUiStore } from '@/stores/uiStore';
 import type { ThemeMode } from '@/types/settings';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
+import { StorageSection } from './StorageSection';
 
 function Row({
   label,
@@ -261,6 +262,8 @@ export function SettingsDialog() {
             </label>
           </div>
         </section>
+
+        <StorageSection />
 
         <PrivacySection />
       </div>
