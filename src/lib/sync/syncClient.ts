@@ -209,3 +209,35 @@ export async function deleteState(
 
   return response.ok;
 }
+
+/**
+ * Attach an email to the anonymous identity.
+ *
+ * The recovery path, and the reason anonymous auth is worth more than a
+ * generated device id. Until this is used the account exists only as a token in
+ * this browser: clearing site data destroys it, and with it any hope of reaching
+ * the row from a second device. That is precisely the failure the whole
+ * persistence effort set out to fix, so leaving no way out of it would be
+ * building the bug back in one layer up.
+ *
+ * Deliberately optional and never prompted. Someone who only ever uses one
+ * browser gains nothing from an email, and asking for one is the friction the
+ * "no sign-in" decision was avoiding.
+ *
+ * Supabase sends a confirmation; the identity remains anonymous, and the same
+ * user id, until the link is followed.
+ */
+export async function linkEmail(
+  config: SyncConfig,
+  session: SyncSession,
+  email: string,
+  transport: Transport = fetch,
+): Promise<boolean> {
+  const response = await transport(`${config.url}/auth/v1/user`, {
+    method: 'PUT',
+    headers: authHeaders(config, session),
+    body: JSON.stringify({ email }),
+  });
+
+  return response.ok;
+}

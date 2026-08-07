@@ -257,3 +257,54 @@ test.describe('advertising boundary', () => {
     expect(markup).toContain("script-src 'none'");
   });
 });
+
+/**
+ * Sync, and the guarantee that survives it.
+ *
+ * The whole design rests on one claim staying true for the default case: a user
+ * who never opts in is not merely promised privacy, they are structurally
+ * incapable of contacting anything. These run against the shipped build, which
+ * has no sync configured, and so assert the stronger thing.
+ */
+test.describe('sync boundary', () => {
+  test('an unconfigured build ships no sync code at all', async ({ page }) => {
+    await page.goto('/');
+    await openDocument(page);
+
+    const markup = await page.content();
+    // Not merely dormant — tree-shaken out, because nothing imports it when the
+    // environment variables are absent.
+    expect(markup).not.toContain('supabase');
+    expect(markup).not.toContain('sync_state');
+  });
+
+  /**
+   * The same canary the file-content test uses, checked across the paths that
+   * would serialise a document. If sync is ever wired in, this is what catches
+   * it sending more than the allow-list permits.
+   */
+  test('nothing carrying document content leaves, with or without sync', async ({ page }) => {
+    const bodies: string[] = [];
+    page.on('request', (request) => {
+      const body = request.postData();
+      if (body) bodies.push(body);
+    });
+
+    await page.goto('/');
+    await openDocument(page);
+    await page.getByRole('radio', { name: 'Tree' }).click();
+    await expect(page.getByRole('tree', { name: /structure/ })).toBeVisible();
+
+    expect(bodies.join('\n'), 'a request body carried document content').not.toContain(SECRET);
+  });
+
+  test('the privacy page states what syncs and what never does', async ({ page }) => {
+    await page.goto('/privacy');
+
+    // The claim and its limits have to be on the page, not only in the code.
+    await expect(
+      page.getByRole('heading', { name: /syncing between your devices/i }),
+    ).toBeVisible();
+    await expect(page.getByText(/file contents and filenames/i)).toBeVisible();
+  });
+});

@@ -94,7 +94,7 @@ export const JSON_EDITOR_ALTERNATIVES: SeoPage = {
     { kind: 'heading', text: 'File Viewer', id: 'fileview', level: 3 },
     {
       kind: 'paragraph',
-      text: 'The tool this site is about, so treat this as an argument rather than a review. It parses in your browser, handles JSON, YAML, XML, CSV and Markdown, and offers nine views including a graph, a structural diff and a chart. It has no ads and no account.',
+      text: 'The tool this site is about, so treat this as an argument rather than a review. It parses in your browser, handles JSON, YAML, XML, CSV and Markdown, and offers nine views including a graph, a structural diff and a chart. It needs no account, and the tool itself carries no advertising — though reference pages on the site, including this one, do.',
     },
     {
       kind: 'paragraph',
@@ -145,7 +145,7 @@ export const JSON_EDITOR_ALTERNATIVES: SeoPage = {
     {
       question: 'What is the best free JSON viewer without ads?',
       answer:
-        'fileviewer.dev has no advertising and no paid tier for viewing. Firefox’s built-in viewer has none either. Browser extensions such as JSON Formatter are also ad-free, and have the advantage of working automatically on every JSON response you load.',
+        'The fileviewer.dev application carries no advertising and has no paid tier for viewing, though its reference pages do carry ads. Firefox’s built-in viewer has none at all. Browser extensions such as JSON Formatter are also ad-free, and have the advantage of working automatically on every JSON response you load.',
     },
     {
       question: 'What handles JSON files larger than 100 MB?',

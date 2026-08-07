@@ -3,6 +3,7 @@ import {
   buildPayload,
   deleteState,
   ensureFresh,
+  linkEmail,
   pullState,
   pushState,
   type SyncConfig,
@@ -243,5 +244,28 @@ describe('reading state back', () => {
 
     expect(await deleteState(CONFIG, SESSION, transport)).toBe(true);
     expect(calls[0]?.init?.method).toBe('DELETE');
+  });
+});
+
+describe('recovery', () => {
+  it('links an email to the anonymous identity without changing the user', async () => {
+    const { transport, calls } = fakeTransport([{ status: 200 }]);
+
+    expect(await linkEmail(CONFIG, SESSION, 'someone@example.test', transport)).toBe(true);
+
+    expect(calls[0]?.url).toContain('/auth/v1/user');
+    expect(calls[0]?.init?.method).toBe('PUT');
+    // Authenticated as the existing user: this attaches an email to the account
+    // that already holds the data, rather than creating a second one.
+    const headers = calls[0]?.init?.headers as Record<string, string> | undefined;
+    expect(headers?.Authorization).toBe('Bearer access');
+  });
+
+  it('reports failure rather than pretending the account is recoverable', async () => {
+    const { transport } = fakeTransport([{ status: 422 }]);
+
+    // Telling someone their data is recoverable when it is not is worse than
+    // telling them it is not.
+    expect(await linkEmail(CONFIG, SESSION, 'taken@example.test', transport)).toBe(false);
   });
 });

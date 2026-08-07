@@ -115,7 +115,7 @@ export const GUIDE_PAGES: SeoPage[] = [
       {
         question: 'Is there a free JSON viewer with no signup?',
         answer:
-          'Yes, several, including this one. fileviewer.dev requires no account, has no paid tier for viewing, validating or exporting, and shows no advertising.',
+          'Yes, several, including this one. fileviewer.dev requires no account and has no paid tier for viewing, validating or exporting. Reference and guide pages carry advertising; the application itself does not, and contains no ad code at all.',
       },
     ],
     related: [
@@ -205,6 +205,21 @@ export const GUIDE_PAGES: SeoPage[] = [
         kind: 'paragraph',
         text: 'Counting is off unless you turn it on. When it is on, it records which formats and views you used and how long operations took — never filenames, never contents — and stores it in your browser’s IndexedDB. It is never transmitted. The dashboard shows you everything that was recorded, and the clear button genuinely empties the store.',
       },
+      { kind: 'heading', text: 'Syncing between your devices', id: 'sync' },
+      {
+        kind: 'paragraph',
+        text: 'Optional, off unless you turn it on, and never required. With it off the application contacts no server at all — which is the default, and what the network panel will show you.',
+      },
+      {
+        kind: 'list',
+        items: [
+          'What syncs: your preferences, custom themes, saved JSON Schemas and saved JSONPath queries. Things you wrote, not things you opened.',
+          'What never syncs: file contents and filenames. Not encrypted, not opt-in — there is no code path that can send them, and a test fails the build if one appears.',
+          'Your validation history stays on this device, because it records which file was checked, and a filename is a filename.',
+          'No email or password is asked for. An anonymous account is created for you, and you can attach an email later if you want the data recoverable after clearing your browser.',
+          'You can delete everything stored for you, and the application keeps working exactly as before.',
+        ],
+      },
       { kind: 'heading', text: 'Advertising', id: 'advertising' },
       {
         kind: 'paragraph',
@@ -225,7 +240,7 @@ export const GUIDE_PAGES: SeoPage[] = [
       {
         question: 'Are my files uploaded to a server?',
         answer:
-          'No. Files are read and parsed by your browser. No request carries file content. You can confirm this in your browser’s network panel, or by disconnecting from the network — the app keeps working.',
+          'No. Files are read and parsed by your browser. No request carries file content — not even with syncing switched on, which sends preferences and saved work only. You can confirm it in your browser’s network panel, or by disconnecting from the network, since the app keeps working.',
       },
       {
         question: 'Does fileviewer.dev track me?',
@@ -324,7 +339,7 @@ export const GUIDE_PAGES: SeoPage[] = [
       {
         question: 'Is fileviewer.dev free?',
         answer:
-          'Yes. Viewing, validating, converting, diffing, querying and exporting are all free, with no account and no advertising.',
+          'Yes. Viewing, validating, converting, diffing, querying and exporting are all free, with no account. The application carries no advertising; pages like this one do.',
       },
       {
         question: 'Is it open source?',
