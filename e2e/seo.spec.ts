@@ -79,8 +79,17 @@ test.describe('landing pages', () => {
     await context.close();
   });
 
+  /**
+   * Scoped to a page without advertising.
+   *
+   * `/json-to-yaml` used to be the example here, and stopped being one when
+   * ads shipped: a page carrying a slot legitimately loads the ad script. The
+   * claim being made is still worth asserting — a page with no advertising has
+   * nothing executable on it at all — so it moves to a page where it is true
+   * rather than being deleted. `ads.test.ts` covers what an ad page may load.
+   */
   test('carries no executable script at all', async ({ page }) => {
-    await page.goto('/json-to-yaml');
+    await page.goto('/privacy');
 
     // Read the attribute through Playwright rather than a browser-side
     // callback: the E2E project compiles without the DOM lib, because these

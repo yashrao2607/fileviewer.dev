@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { durableStorage } from '@/lib/storage/durableStorage';
 import { BUILT_IN_IDS, BUILT_IN_THEMES, defaultThemeFor } from '@/lib/themes/builtInThemes';
 import { applyTheme, type Theme, type ThemeColors } from '@/lib/themes/themeEngine';
 import { createId } from '@/lib/utils';
@@ -82,6 +83,10 @@ export const useThemeStore = create<ThemeStore>()(
     }),
     {
       name: 'fileview-themes',
+      // IndexedDB rather than the localStorage default: Safari deletes
+      // localStorage after seven days without a visit, which is what was
+      // losing returning users their work. Reads migrate the old value.
+      storage: createJSONStorage(() => durableStorage),
       version: 1,
       // A share-link preview belongs to the visit, not to the browser profile.
       partialize: (state) => ({

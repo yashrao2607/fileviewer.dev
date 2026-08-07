@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import { persist, subscribeWithSelector } from 'zustand/middleware';
+import { createJSONStorage, persist, subscribeWithSelector } from 'zustand/middleware';
 import { DEFAULT_SETTINGS, SETTINGS_BOUNDS, STORAGE_KEYS } from '@/lib/constants';
+import { durableStorage } from '@/lib/storage/durableStorage';
 import { clamp } from '@/lib/utils';
 import type { Settings, SettingsKey } from '@/types/settings';
 
@@ -100,6 +101,10 @@ export const useSettingsStore = create<SettingsStore>()(
       }),
       {
         name: STORAGE_KEYS.settings,
+        // IndexedDB rather than the localStorage default: Safari deletes
+        // localStorage after seven days without a visit, which is what was
+        // losing returning users their work. Reads migrate the old value.
+        storage: createJSONStorage(() => durableStorage),
         version: 1,
         // Persist data only — never the action functions.
         partialize: (state) => {

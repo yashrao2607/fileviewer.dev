@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   allows,
   limitFor,
@@ -7,6 +7,7 @@ import {
   type TierFeatures,
   tierFromLicence,
 } from '@/lib/premium/tiers';
+import { durableStorage } from '@/lib/storage/durableStorage';
 
 interface PremiumStore {
   tier: Tier;
@@ -52,6 +53,10 @@ export const usePremiumStore = create<PremiumStore>()(
     }),
     {
       name: 'fileview-licence',
+      // IndexedDB rather than the localStorage default: Safari deletes
+      // localStorage after seven days without a visit, which is what was
+      // losing returning users their work. Reads migrate the old value.
+      storage: createJSONStorage(() => durableStorage),
       version: 1,
       partialize: (state) => ({
         tier: state.tier,

@@ -1,5 +1,6 @@
 import { setAnalysisContext } from '@/lib/analysis/analysisContext';
 import { reconcileModels } from '@/lib/editor/modelManager';
+import { requestPersistence } from '@/lib/storage/durableStorage';
 import { onSchemaEngineReady } from '@/lib/validators/json';
 import { useEditorStore } from './editorStore';
 import { useFileStore } from './fileStore';
@@ -105,6 +106,30 @@ export function initStoreCoordination(): () => void {
   // schema errors appear without the user touching anything.
   onSchemaEngineReady(() => useFileStore.getState().reanalyzeAll());
   unsubscribers.push(() => onSchemaEngineReady(null));
+
+  /**
+   * Ask for durable storage the first time someone opens a file.
+   *
+   * Not on load. Firefox shows a permission prompt, and a request that arrives
+   * before the visitor has done anything is refused by reflex — and the refusal
+   * is remembered, which costs the guarantee permanently. Opening a file is the
+   * first act that implies an intention to come back, which is the moment the
+   * request makes sense to the person answering it.
+   *
+   * Fires once. Nothing depends on the answer: a refusal leaves the data in
+   * IndexedDB, which is still far more durable than where it used to live.
+   */
+  let persistenceAsked = false;
+  unsubscribers.push(
+    useFileStore.subscribe(
+      (state) => state.tabs.length,
+      (count) => {
+        if (persistenceAsked || count === 0) return;
+        persistenceAsked = true;
+        void requestPersistence();
+      },
+    ),
+  );
 
   return () => {
     for (const unsubscribe of unsubscribers) unsubscribe();

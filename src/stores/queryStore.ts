@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { EMPTY_QUERY, type Query } from '@/lib/query/queryEngine';
+import { durableStorage } from '@/lib/storage/durableStorage';
 import { createId } from '@/lib/utils';
 
 export interface SavedQuery {
@@ -121,6 +122,10 @@ export const useQueryStore = create<QueryStore>()(
     }),
     {
       name: 'fileview-queries',
+      // IndexedDB rather than the localStorage default: Safari deletes
+      // localStorage after seven days without a visit, which is what was
+      // losing returning users their work. Reads migrate the old value.
+      storage: createJSONStorage(() => durableStorage),
       version: 1,
       partialize: (state) => ({ saved: state.saved, history: state.history }),
     },

@@ -1,3 +1,9 @@
+// jsdom implements no IndexedDB at all, so the durable storage layer — the
+// thing standing between a returning user and an empty workspace — would go
+// entirely untested against a real store. `fake-indexeddb` is a full
+// implementation of the spec, so these exercise the same code path a browser
+// runs rather than a mock that agrees with itself.
+import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';

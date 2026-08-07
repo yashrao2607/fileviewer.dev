@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { durableStorage } from '@/lib/storage/durableStorage';
 import { createId } from '@/lib/utils';
 
 export type SchemaSource = 'inline' | 'upload' | 'url' | 'library';
@@ -145,6 +146,10 @@ export const useSchemaStore = create<SchemaStore>()(
     }),
     {
       name: 'fileview-schemas',
+      // IndexedDB rather than the localStorage default: Safari deletes
+      // localStorage after seven days without a visit, which is what was
+      // losing returning users their work. Reads migrate the old value.
+      storage: createJSONStorage(() => durableStorage),
       version: 1,
       // The draft belongs to the session; the library and its history are what
       // the user built up and expects to find again.

@@ -1,7 +1,8 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { BREAKPOINTS, CURRENT_PHASE, VIEWS } from '@/lib/constants';
 import { appEvents } from '@/lib/events/eventBus';
+import { durableStorage } from '@/lib/storage/durableStorage';
 import type { FileFormat } from '@/types/file';
 import type { ViewMode } from '@/types/view';
 
@@ -217,6 +218,10 @@ export const useViewStore = create<ViewStore>()(
     }),
     {
       name: 'fileview-views',
+      // IndexedDB rather than the localStorage default: Safari deletes
+      // localStorage after seven days without a visit, which is what was
+      // losing returning users their work. Reads migrate the old value.
+      storage: createJSONStorage(() => durableStorage),
       version: 1,
       // Scroll offsets and expanded branches belong to a session, not to the
       // browser profile; only durable preferences are persisted.
