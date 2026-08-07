@@ -1,6 +1,7 @@
 import { setAnalysisContext } from '@/lib/analysis/analysisContext';
 import { reconcileModels } from '@/lib/editor/modelManager';
 import { requestPersistence } from '@/lib/storage/durableStorage';
+import { noteLocalChange } from '@/lib/sync/syncService';
 import { onSchemaEngineReady } from '@/lib/validators/json';
 import { useEditorStore } from './editorStore';
 import { useFileStore } from './fileStore';
@@ -130,6 +131,21 @@ export function initStoreCoordination(): () => void {
       },
     ),
   );
+
+  /**
+   * Tell sync that something it carries has changed.
+   *
+   * Subscribed here rather than inside each store, because a store reaching for
+   * the sync layer would be a store importing something outside itself — and
+   * because this keeps the full list of what triggers a sync visible in one
+   * place, next to the allow-list that decides what a sync may contain.
+   *
+   * `noteLocalChange` returns immediately and does nothing when sync is off,
+   * which is the default: a user who never opted in causes no request.
+   */
+  for (const store of [useSettingsStore, useViewStore]) {
+    unsubscribers.push(store.subscribe(() => noteLocalChange()));
+  }
 
   return () => {
     for (const unsubscribe of unsubscribers) unsubscribe();

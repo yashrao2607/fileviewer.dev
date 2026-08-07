@@ -1,8 +1,16 @@
-import { Download, HardDrive, ShieldCheck, Upload } from 'lucide-react';
+import { Download, HardDrive, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { downloadText } from '@/lib/download';
 import { requestPersistence, type StorageState, storageState } from '@/lib/storage/durableStorage';
 import { exportWorkspace, importWorkspace, workspaceFilename } from '@/lib/storage/workspace';
+import {
+  disableSync,
+  enableSync,
+  forgetRemoteData,
+  type SyncState,
+  subscribeToSync,
+  syncAvailable,
+} from '@/lib/sync/syncService';
 import { toast } from '@/stores/toastStore';
 
 /** Bytes as something a person can read. */
@@ -26,6 +34,7 @@ function readableSize(bytes: number): string {
  */
 export function StorageSection() {
   const [state, setState] = useState<StorageState | null>(null);
+  const [sync, setSync] = useState<SyncState>({ enabled: false, status: 'idle', error: null });
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -38,6 +47,44 @@ export function StorageSection() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => subscribeToSync(setSync), []);
+
+  const onToggleSync = async (next: boolean) => {
+    setBusy(true);
+
+    if (!next) {
+      await disableSync();
+      setBusy(false);
+      toast.success('Syncing turned off. Your data stays on the server until you delete it.');
+      return;
+    }
+
+    const result = await enableSync();
+    setBusy(false);
+
+    if (!result.ok) {
+      toast.error(result.error ?? 'Could not start syncing.');
+      return;
+    }
+
+    // A merge changed what is in storage, and Zustand read the old values when
+    // the stores were built — so the running app is showing something stale.
+    if (result.reload) {
+      toast.success('Found your settings from another device. Reloading…');
+      setTimeout(() => window.location.reload(), 900);
+    } else {
+      toast.success('Syncing on. Your preferences will follow you to other devices.');
+    }
+  };
+
+  const onForget = async () => {
+    setBusy(true);
+    const deleted = await forgetRemoteData();
+    setBusy(false);
+    if (deleted) toast.success('Deleted everything stored for you and turned syncing off.');
+    else toast.error('Could not delete the stored copy. Try again later.');
+  };
 
   const onRequestPersistence = async () => {
     setBusy(true);
@@ -125,6 +172,55 @@ export function StorageSection() {
           )}
         </div>
       </div>
+
+      {syncAvailable() && (
+        <div className="py-2.5">
+          <label className="flex cursor-pointer items-start gap-2">
+            <input
+              type="checkbox"
+              checked={sync.enabled}
+              disabled={busy}
+              onChange={(event) => void onToggleSync(event.target.checked)}
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--accent)]"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-medium text-primary">
+                Sync across my devices
+                {sync.enabled && sync.status !== 'idle' && (
+                  <span className="ml-1.5 font-normal text-tertiary">
+                    {sync.status === 'syncing'
+                      ? '· saving'
+                      : sync.status === 'offline'
+                        ? '· offline, will retry'
+                        : sync.status === 'failed'
+                          ? '· could not save, retrying'
+                          : '· pending'}
+                  </span>
+                )}
+              </span>
+              <span className="mt-0.5 block text-[0.6875rem] text-tertiary">
+                Off by default. When on, your preferences, themes, saved schemas and saved queries
+                are stored so another device can pick them up. Your files are never sent — not their
+                contents and not their names. No account or email is required.
+              </span>
+            </span>
+          </label>
+
+          {sync.error && <p className="mt-1.5 text-[0.6875rem] text-red-400">{sync.error}</p>}
+
+          {sync.enabled && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void onForget()}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-subtle px-2.5 py-1 text-[0.6875rem] text-secondary transition-colors hover:border-red-500/60 hover:bg-hover hover:text-primary disabled:opacity-50"
+            >
+              <Trash2 className="h-3 w-3" aria-hidden="true" />
+              Delete my synced data
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="py-2.5">
         <p className="text-xs font-medium text-primary">Back up your workspace</p>

@@ -267,15 +267,42 @@ test.describe('advertising boundary', () => {
  * has no sync configured, and so assert the stronger thing.
  */
 test.describe('sync boundary', () => {
-  test('an unconfigured build ships no sync code at all', async ({ page }) => {
+  /**
+   * The guarantee, now that sync is wired in and the build is configured.
+   *
+   * This used to assert the sync code was absent from the bundle, which was
+   * true only while nothing imported it. That is a weaker property than the one
+   * worth keeping, and it stopped being true the moment the feature was
+   * connected. What matters is not whether the code is present but whether it
+   * acts: a visitor who has never opted in must generate no request, so the
+   * network panel on a fresh visit looks exactly as it did before sync existed.
+   */
+  test('makes no sync request until the user opts in', async ({ page }) => {
+    const reached: string[] = [];
+    page.on('request', (request) => {
+      const host = new URL(request.url()).host;
+      if (/supabase/.test(host)) reached.push(request.url());
+    });
+
     await page.goto('/');
     await openDocument(page);
 
-    const markup = await page.content();
-    // Not merely dormant — tree-shaken out, because nothing imports it when the
-    // environment variables are absent.
-    expect(markup).not.toContain('supabase');
-    expect(markup).not.toContain('sync_state');
+    // Change a synced setting. With sync off this must still go nowhere.
+    await page.getByRole('radio', { name: 'Tree' }).click();
+    await expect(page.getByRole('tree', { name: /structure/ })).toBeVisible();
+    await page.waitForTimeout(3000);
+
+    expect(reached, 'a sync request was made by someone who never enabled it').toEqual([]);
+  });
+
+  test('offers sync as an explicit choice that starts switched off', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /settings/i }).click();
+
+    const toggle = page.getByRole('checkbox', { name: /sync across my devices/i });
+    await expect(toggle).toBeVisible();
+    // Off by default is the whole basis of the privacy claim.
+    await expect(toggle).not.toBeChecked();
   });
 
   /**

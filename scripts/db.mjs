@@ -136,8 +136,10 @@ try {
       }
 
       // Become user A, exactly as PostgREST does for a request bearing A's JWT.
-      await client.query("set local role authenticated");
-      await client.query(`set local request.jwt.claims = '${JSON.stringify({ sub: a, role: 'authenticated' })}'`);
+      await client.query('set local role authenticated');
+      await client.query(
+        `set local request.jwt.claims = '${JSON.stringify({ sub: a, role: 'authenticated' })}'`,
+      );
 
       const visible = await client.query('select user_id from public.sync_state');
       const ids = visible.rows.map((row) => row.user_id);
@@ -147,7 +149,7 @@ try {
 
       // Try to write to B's row while authenticated as A.
       const stolen = await client.query(
-        "update public.sync_state set state = '{\"stolen\":true}'::jsonb where user_id = $1 returning user_id",
+        'update public.sync_state set state = \'{"stolen":true}\'::jsonb where user_id = $1 returning user_id',
         [b],
       );
 

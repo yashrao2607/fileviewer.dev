@@ -4,7 +4,7 @@ import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
-import { defineConfig, type Plugin, type PluginOption } from 'vite';
+import { defineConfig, loadEnv, type Plugin, type PluginOption } from 'vite';
 import { renderAdsenseMeta, renderAdsTxt } from './src/seo/ads';
 import { homeJsonLd } from './src/seo/home';
 import { renderLlmsFullTxt, renderLlmsTxt } from './src/seo/llms';
@@ -24,6 +24,21 @@ import {
 } from './src/seo/sitemap';
 
 const analyze = process.env.ANALYZE === 'true';
+
+/**
+ * The sync origin, for the application shell's content policy.
+ *
+ * Read through `loadEnv` rather than `process.env`: Vite exposes `.env` to the
+ * client as `import.meta.env`, and never copies it into the config's own
+ * environment. Reaching for `process.env` here silently yields undefined, which
+ * is how the placeholder ended up being stripped from a build that had the
+ * variable set.
+ */
+function syncOrigin(): string {
+  const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), 'VITE_');
+  const url = (process.env.VITE_SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? '').trim();
+  return url ? url.replace(/\/+$/, '') : '';
+}
 
 /**
  * Monaco's package entry registers language services for TypeScript, CSS and
@@ -195,6 +210,10 @@ function seoPagesPlugin(): Plugin {
             // canonical names a host the build may not be served from, which is
             // exactly the mistake the generated pages already avoid.
             .replaceAll('__SITE_ORIGIN__', SITE_ORIGIN)
+            // The sync origin is added to the policy only when sync is
+            // configured. A build without it keeps the narrower policy, so the
+            // default deployment declares no permission it does not use.
+            .replaceAll('__SYNC_ORIGIN__ ', syncOrigin() ? `${syncOrigin()} ` : '')
             .replace(
               '</head>',
               `  ${verification}
