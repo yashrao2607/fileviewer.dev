@@ -1,6 +1,7 @@
 import { setAnalysisContext } from '@/lib/analysis/analysisContext';
 import { reconcileModels } from '@/lib/editor/modelManager';
 import { requestPersistence } from '@/lib/storage/durableStorage';
+import { saveSession } from '@/lib/storage/session';
 import { noteLocalChange } from '@/lib/sync/syncService';
 import { onSchemaEngineReady } from '@/lib/validators/json';
 import { useEditorStore } from './editorStore';
@@ -131,6 +132,47 @@ export function initStoreCoordination(): () => void {
       },
     ),
   );
+
+  /**
+   * Keep the open documents, so closing the tab is not the same as losing them.
+   *
+   * Debounced rather than written on every keystroke: a document is orders of
+   * magnitude larger than a preference, and serialising one on each character
+   * would make typing in a large file stutter. Two seconds is long enough to
+   * collapse a burst of typing and short enough that a browser closed abruptly
+   * loses almost nothing.
+   *
+   * Local only. `fileview-session` is deliberately absent from the sync
+   * allow-list and named in `NEVER_SYNCED`, because the whole product promise is
+   * that a document does not leave the device it was opened on.
+   */
+  let sessionTimer: ReturnType<typeof setTimeout> | null = null;
+  const scheduleSessionSave = () => {
+    if (sessionTimer !== null) clearTimeout(sessionTimer);
+    sessionTimer = setTimeout(() => {
+      const { tabs, activeTabId } = useFileStore.getState();
+      void saveSession(tabs, activeTabId);
+    }, 2_000);
+  };
+
+  unsubscribers.push(useFileStore.subscribe(scheduleSessionSave));
+  unsubscribers.push(() => {
+    if (sessionTimer !== null) clearTimeout(sessionTimer);
+    sessionTimer = null;
+  });
+
+  // A tab being closed by the browser is the case a debounce cannot cover, so
+  // the pending write is forced out while the page still exists.
+  if (typeof window !== 'undefined') {
+    const flush = () => {
+      const { tabs, activeTabId } = useFileStore.getState();
+      void saveSession(tabs, activeTabId);
+    };
+    // `pagehide` fires where `beforeunload` does not on mobile Safari, which is
+    // exactly where a tab is most likely to be discarded without warning.
+    window.addEventListener('pagehide', flush);
+    unsubscribers.push(() => window.removeEventListener('pagehide', flush));
+  }
 
   /**
    * Tell sync that something it carries has changed.

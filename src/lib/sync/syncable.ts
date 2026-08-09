@@ -94,6 +94,11 @@ export const NEVER_SYNCED: readonly { key: string; reason: string }[] = [
       'A licence follows the person who bought it, not a browser. Syncing it through an anonymous identity anyone can create would make it a sharing mechanism.',
   },
   {
+    key: 'fileview-session',
+    reason:
+      'The documents someone has open. Stored locally so closing a tab does not lose them, and never transmitted — this is the file content the entire product promises stays on the device.',
+  },
+  {
     key: 'fileview-recent-files',
     reason: 'Filenames. The privacy page states plainly that these never leave the device.',
   },

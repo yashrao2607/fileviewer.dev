@@ -30,6 +30,15 @@ interface FileStore {
   activeTabId: string | null;
 
   openFile: (input: OpenFileInput) => string;
+  /**
+   * Put back a previously saved session.
+   *
+   * Separate from `openFile` because these documents are not being opened —
+   * they were already open, and re-running detection, id assignment and the
+   * open event for each would produce new ids, a burst of events, and a
+   * "file opened" toast for something the user never touched.
+   */
+  restoreTabs: (tabs: FileTab[], activeTabId: string | null) => void;
   closeTab: (id: string) => void;
   closeAllTabs: () => void;
   closeOtherTabs: (id: string) => void;
@@ -99,6 +108,14 @@ export const useFileStore = create<FileStore>()(
   subscribeWithSelector((set, get) => ({
     tabs: [],
     activeTabId: null,
+
+    restoreTabs: (tabs, activeTabId) => {
+      // Only into an empty workspace. A restore that landed on top of a file
+      // the user had already opened in this session would be a surprise, and
+      // the ids could collide.
+      if (get().tabs.length > 0) return;
+      set({ tabs: tabs.slice(0, MAX_TABS), activeTabId });
+    },
 
     openFile: (input) => {
       const detection =
