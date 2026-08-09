@@ -401,6 +401,21 @@ export default defineConfig({
         entryFileNames: (chunk) =>
           chunk.name === 'embed-loader' ? 'embed.js' : 'assets/[name]-[hash].js',
         manualChunks(id) {
+          /**
+           * Monaco is statically reachable from the entry, so every visit
+           * downloads 1 MB of editor before anything paints — including the
+           * homepage, where no file is open and no editor is ever constructed.
+           * Measured on throttled 4G with a 4× CPU penalty: 12.7 s to first
+           * contentful paint on `/`, against 0.7–0.9 s for the static pages.
+           *
+           * No module in `src/` creates that edge — every importer of
+           * `monacoSetup` is behind a `lazy()`. It is the chunker hoisting shared
+           * code into the entry, so the fix belongs in the chunking strategy, not
+           * in an import statement. Grouping `components/editor/` here was tried
+           * and did not break the edge; it is left out rather than left in,
+           * because an unproven change to chunk layout also moves what the
+           * service worker precaches.
+           */
           if (id.includes('node_modules')) {
             if (id.includes('monaco-editor')) return 'monaco';
             if (id.includes('react-dom') || id.includes('/react/') || id.includes('scheduler')) {

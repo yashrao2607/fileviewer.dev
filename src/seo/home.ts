@@ -57,18 +57,41 @@ export function homeJsonLd(): string {
  *
  * React replaces these children on mount, so a visitor with JavaScript sees the
  * workspace and never reads this. That is not cloaking: it is the same content
- * served to everyone, and the enhanced version is what the tool actually is.
- * Nothing here is hidden with CSS and nothing contradicts the rendered app —
- * the two claims that would make it cloaking.
+ * served to everyone, it contradicts nothing in the rendered app, and it is not
+ * kept from anyone — see the delay below, which reveals it rather than hides it.
  *
- * It also earns its place for people: this is what fills the window while the
- * bundle downloads, so a slow connection now sees the product described rather
- * than a dark rectangle.
+ * ## Why it does not appear and vanish
+ *
+ * The first version painted immediately, so a fast connection showed six hundred
+ * words for the ~250 ms before React mounted and then wiped them. That reads as
+ * a broken page, and it was the first thing anyone noticed.
+ *
+ * So the reveal is delayed past the point where a normal mount has already
+ * happened. Under `REVEAL_DELAY_MS` nothing is ever painted and there is no
+ * flash; past it — a slow connection, a large bundle still downloading, or no
+ * JavaScript at all — the content fades in and becomes the loading state, which
+ * is the one case where a reader genuinely wants something to look at.
+ *
+ * The distinction that matters: this is a delay, not a hide. No user agent is
+ * treated differently, nothing stays invisible, and the timer resolves on its
+ * own with no interaction. A rule that hid it permanently from people while
+ * serving it to crawlers would be the abuse; this is the loading pattern that
+ * every app with a slow first paint eventually needs.
  *
  * Inline styles rather than classes, because the stylesheet is a separate
  * request and this must be legible the moment the HTML lands — including if the
  * stylesheet never arrives.
  */
+/**
+ * How long the shell waits before showing itself.
+ *
+ * Comfortably past a warm mount, which is a couple of hundred milliseconds, and
+ * short enough that someone genuinely waiting is not staring at nothing. Raising
+ * it hides real content from slow connections; lowering it brings the flash
+ * back, which is the bug this exists to fix.
+ */
+const REVEAL_DELAY_MS = 900;
+
 export function homeShellContent(): string {
   const link = (href: string, text: string) =>
     `<a href="${href}" style="color:#7aa2f7;text-decoration:none">${text}</a>`;
@@ -104,7 +127,22 @@ export function homeShellContent(): string {
       .join('')}</ul>`;
 
   return `
-      <div style="max-width:46rem;margin:0 auto;padding:3rem 1.25rem;font-family:system-ui,sans-serif;line-height:1.65;color:#c8c8d0;height:100%;overflow-y:auto">
+      <style>
+        /* Starts transparent and reveals itself after the delay. A mount that
+           beats the delay removes this subtree before it ever paints, so there
+           is nothing to flash; the forwards fill keeps it visible afterwards. */
+        @keyframes fv-shell-reveal { from { opacity: 0 } to { opacity: 1 } }
+        #fv-shell {
+          opacity: 0;
+          animation: fv-shell-reveal 220ms ease-out ${REVEAL_DELAY_MS}ms forwards;
+        }
+        /* Someone who has asked for less motion still needs the content, so the
+           delay is kept and only the fade is dropped. */
+        @media (prefers-reduced-motion: reduce) {
+          #fv-shell { animation-duration: 1ms }
+        }
+      </style>
+      <div id="fv-shell" style="max-width:46rem;margin:0 auto;padding:3rem 1.25rem;font-family:system-ui,sans-serif;line-height:1.65;color:#c8c8d0;height:100%;overflow-y:auto">
         <h1 style="font-size:1.75rem;line-height:1.25;color:#f0f0f5;margin:0 0 1rem">
           ${SITE_NAME}: view, convert and validate JSON, YAML, XML, CSV and Markdown
         </h1>

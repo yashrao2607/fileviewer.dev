@@ -85,6 +85,21 @@ describe('homepage shell content', () => {
   });
 
   /**
+   * The regression that shipped: the content painted instantly and React wiped
+   * it ~250 ms later, so every visit began with six hundred words appearing and
+   * vanishing. The delay is what stops that, and removing it would look like a
+   * harmless simplification.
+   */
+  it('waits before revealing itself, so a normal mount never paints it', () => {
+    const delay = Number(/fv-shell-reveal[^;]*?\s(\d+)ms\s+forwards/.exec(html)?.[1]);
+
+    expect(delay, 'no animation delay on the shell').toBeGreaterThan(500);
+    expect(html).toContain('opacity: 0');
+    // A fade that a reduced-motion reader cannot skip is the other half.
+    expect(html).toContain('prefers-reduced-motion');
+  });
+
+  /**
    * The shell is inlined into `index.html`, whose policy forbids remote origins
    * and inline event handlers. A stray image or handler here would be blocked by
    * the CSP at runtime and invisible in a unit test that only checked the text.
