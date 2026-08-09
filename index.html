@@ -7,12 +7,20 @@
     <meta name="theme-color" content="#0d0d0f" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
 
-    <title>File Viewer — JSON, YAML, XML, CSV &amp; Markdown</title>
+    <!-- 50-60 characters: shorter wastes the width Google renders, longer is
+         truncated. Counted, not estimated — seo.test.ts asserts the range. -->
+    <title>File Viewer — View JSON, YAML, XML, CSV &amp; Markdown Online</title>
+    <!-- Under 130 characters so it survives the mobile SERP, which truncates
+         earlier than the desktop one. -->
     <meta
       name="description"
-      content="A fast, privacy-first file viewer for JSON, YAML, XML, CSV and Markdown. Everything runs in your browser — your files never leave your device."
+      content="View, convert and validate JSON, YAML, XML, CSV and Markdown in your browser. Free, and your files never leave your device."
     />
     <link rel="canonical" href="__SITE_ORIGIN__/" />
+    <!-- One language, stated rather than left to be guessed. x-default names the
+         fallback for a locale we do not publish, which is every locale. -->
+    <link rel="alternate" hreflang="en" href="__SITE_ORIGIN__/" />
+    <link rel="alternate" hreflang="x-default" href="__SITE_ORIGIN__/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -70,16 +78,12 @@
     <script src="/theme-bootstrap.js"></script>
   </head>
   <body>
+    <!-- The build fills this with a description of the tool (see `homeShellContent`),
+         which React replaces on mount. That content is also what a visitor without
+         JavaScript is left reading, and it says so in its closing line — so the
+         noscript block that used to live here would now be a competing top-level
+         heading and a second, quieter explanation of the same thing. -->
     <div id="root"></div>
-    <noscript>
-      <div style="padding: 2rem; font-family: system-ui, sans-serif">
-        <h1>JavaScript is required</h1>
-        <p>
-          fileviewer.dev parses and renders your files entirely in your browser, which requires
-          JavaScript. No file content is ever uploaded to a server.
-        </p>
-      </div>
-    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

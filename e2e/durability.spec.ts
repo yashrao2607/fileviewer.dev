@@ -153,7 +153,9 @@ test.describe('open documents survive', () => {
     await page.goto('/');
     // An empty workspace must come back empty; restoring a file the user
     // deliberately closed would be worse than losing one.
-    await expect(page.getByRole('heading', { name: /drop a file to get started/i })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /drop a .*file to get started/i }),
+    ).toBeVisible();
   });
 
   /**

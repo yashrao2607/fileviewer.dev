@@ -45,6 +45,12 @@ export const CONTENT_LINKS: { label: string; path: string }[] = [
   { label: 'XML viewer', path: '/xml-viewer' },
   { label: 'CSV viewer', path: '/csv-viewer' },
   { label: 'Markdown editor', path: '/markdown-editor' },
+  // Two of the twenty conversion pages, not all of them: this list is capped at
+  // eight precisely so each link carries weight, and the pair below covers both
+  // directions of the two conversions people actually search for. The rest are
+  // reachable from these and from the guides.
+  { label: 'JSON to YAML', path: '/json-to-yaml' },
+  { label: 'CSV to JSON', path: '/csv-to-json' },
   { label: 'Guides', path: '/blog' },
 ];
 

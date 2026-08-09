@@ -6,7 +6,8 @@ import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, loadEnv, type Plugin, type PluginOption } from 'vite';
 import { renderAdsenseMeta, renderAdsTxt } from './src/seo/ads';
-import { homeJsonLd } from './src/seo/home';
+import { hydrateBuildEnv } from './src/seo/buildEnv';
+import { homeJsonLd, homeShellContent } from './src/seo/home';
 import { renderLlmsFullTxt, renderLlmsTxt } from './src/seo/llms';
 import { SEO_PAGES } from './src/seo/pages';
 import { render404, renderPage } from './src/seo/render';
@@ -24,6 +25,17 @@ import {
 } from './src/seo/sitemap';
 
 const analyze = process.env.ANALYZE === 'true';
+
+/**
+ * Make `.env` visible to everything that runs during the build.
+ *
+ * Done once, at module scope, before any plugin reads a variable — the SEO
+ * renderer, the verification tags and the advertising layer all read
+ * `process.env` because they are ordinary modules that must not import Vite.
+ * Without this a local build silently drops tags that a Vercel build emits,
+ * which makes `dist/` useless for checking what will actually ship.
+ */
+hydrateBuildEnv(loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), 'VITE_'));
 
 /**
  * The sync origin, for the application shell's content policy.
@@ -220,6 +232,11 @@ function seoPagesPlugin(): Plugin {
   ${homeJsonLd()}
   </head>`,
             )
+            // The shell's only child was an empty mount point, so anything that
+            // does not run scripts saw a page with no heading and no links. React
+            // replaces this on mount; until then it is what both a crawler and a
+            // visitor on a slow connection get.
+            .replace('<div id="root"></div>', `<div id="root">${homeShellContent()}\n    </div>`)
         );
       },
     },

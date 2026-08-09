@@ -248,6 +248,34 @@ describe('rendered HTML', () => {
     }
   });
 
+  /**
+   * An H4 directly under an H2 describes a section that does not exist. Parsers
+   * building an outline from the document — search engines, screen readers, the
+   * AI crawlers that read the page instead of rendering it — treat the gap as a
+   * missing level rather than a style choice, which is why an audit flags it.
+   *
+   * Checked against the rendered HTML rather than the block list, because the
+   * levels only become a hierarchy once `renderBlock` has emitted them.
+   */
+  it('never skips a heading level on any page', () => {
+    for (const page of SEO_PAGES) {
+      const levels = [...renderPage(page).matchAll(/<h([1-6])[\s>]/g)].map((match) =>
+        Number(match[1]),
+      );
+
+      expect(levels[0], `${page.path} does not open with its h1`).toBe(1);
+
+      for (let i = 1; i < levels.length; i += 1) {
+        const previous = levels[i - 1] ?? 1;
+        const current = levels[i] ?? 1;
+        expect(
+          current - previous,
+          `${page.path} jumps from h${previous} to h${current}`,
+        ).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
   it('sets a canonical URL matching the page path', () => {
     for (const page of SEO_PAGES) {
       const html = renderPage(page);

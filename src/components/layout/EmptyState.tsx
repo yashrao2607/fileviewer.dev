@@ -43,7 +43,13 @@ export function EmptyState({ onBrowse }: EmptyStateProps) {
         </motion.div>
 
         <div className="text-center">
-          <h1 className="text-lg font-semibold text-primary">Drop a file to get started</h1>
+          {/* Names the formats rather than saying "a file": it is the page's
+              only H1, so a crawler that runs scripts reads this as the topic —
+              and someone who has just arrived learns what is accepted without
+              having to try. */}
+          <h1 className="text-lg font-semibold text-primary">
+            Drop a JSON, YAML, XML, CSV or Markdown file to get started
+          </h1>
           <p className="mt-1 text-sm text-secondary">
             or press <Kbd shortcut="mod+k" /> for everything else
           </p>

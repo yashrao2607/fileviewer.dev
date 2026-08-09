@@ -8,7 +8,9 @@ test.describe('fileviewer.dev shell', () => {
   });
 
   test('shows the empty state with the supported formats', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: /drop a file to get started/i })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /drop a .*file to get started/i }),
+    ).toBeVisible();
     await expect(page.getByRole('button', { name: /browse files/i })).toBeVisible();
     await expect(page.getByText(/never leave your device/i)).toBeVisible();
   });
@@ -49,7 +51,7 @@ test.describe('fileviewer.dev shell', () => {
     await expect(page.getByRole('tab', { name: /package\.json/ })).toBeVisible();
 
     await page.getByRole('button', { name: /close package\.json/i }).click();
-    await expect(page.getByRole('heading', { name: /drop a file/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /drop a .*file/i })).toBeVisible();
   });
 });
 
@@ -169,7 +171,7 @@ test.describe('security', () => {
     });
 
     await expect(page.getByText(/not a supported data file/i)).toBeVisible();
-    await expect(page.getByRole('heading', { name: /drop a file/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /drop a .*file/i })).toBeVisible();
   });
 });
 
