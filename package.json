@@ -96,9 +96,9 @@
     "pg": "^8.22.0",
     "rollup-plugin-visualizer": "^6.0.5",
     "tailwindcss": "^4.3.3",
-    "typescript": "~5.9.3",
-    "vite": "^8.1.5",
-    "vitest": "^4.1.10"
+    "typescript": "~7.0.2",
+    "vite": "^8.2.2",
+    "vitest": "^4.1.11"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,json,css}": [
