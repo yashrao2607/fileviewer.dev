@@ -2,12 +2,13 @@ import { Clipboard, FolderOpen, Globe, ShieldCheck, Upload } from 'lucide-react'
 import { motion } from 'motion/react';
 import { useFileLoader } from '@/hooks/useFileLoader';
 import { useReducedMotion } from '@/hooks/useTheme';
-import { CONTENT_LINKS, FORMATS } from '@/lib/constants';
+import { FORMATS } from '@/lib/constants';
 import { SAMPLE_FILES } from '@/lib/samples';
 import { cn } from '@/lib/utils';
 import { useUiStore } from '@/stores/uiStore';
 import { FileIcon } from '../file/FormatBadge';
 import { Kbd } from '../ui/Kbd';
+import { EmptyStateContent } from './EmptyStateContent';
 
 interface EmptyStateProps {
   onBrowse: () => void;
@@ -122,22 +123,10 @@ export function EmptyState({ onBrowse }: EmptyStateProps) {
         Your files never leave your device — everything runs in this browser tab.
       </p>
 
-      {/* Real anchors, not router pushes: these are separate static documents,
-          and they are the only path from the app into the written material. */}
-      <nav aria-label="Guides and reference" className="mt-3">
-        <ul className="flex list-none flex-wrap justify-center gap-x-3 gap-y-1 p-0">
-          {CONTENT_LINKS.map((link) => (
-            <li key={link.path}>
-              <a
-                href={link.path}
-                className="text-[0.6875rem] text-tertiary underline-offset-2 transition-colors hover:text-secondary hover:underline"
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {/* Was six links in eleven-pixel grey, which is all the home page said to
+          anyone assessing the site rather than using it. Replaced by real
+          content that is present only while no file is open. */}
+      <EmptyStateContent />
     </div>
   );
 }

@@ -3,12 +3,18 @@ import { JSON_EDITOR_ALTERNATIVES } from './alternatives';
 import { CSV_TO_JSON_GUIDE } from './csvToJsonGuide';
 import { HOW_TO_VALIDATE_JSON } from './howToValidateJson';
 import { HOW_TO_VIEW_JSON } from './howToViewJson';
+import { JSONPATH_GUIDE } from './jsonPathGuide';
+import { JSON_SCHEMA_GUIDE } from './jsonSchemaGuide';
 import { JSON_TUTORIAL } from './jsonTutorial';
 import { JSON_VS_YAML } from './jsonVsYaml';
+import { YAML_TUTORIAL } from './yamlTutorial';
 
 const ARTICLES: SeoPage[] = [
   JSON_TUTORIAL,
   JSON_VS_YAML,
+  YAML_TUTORIAL,
+  JSON_SCHEMA_GUIDE,
+  JSONPATH_GUIDE,
   HOW_TO_VIEW_JSON,
   HOW_TO_VALIDATE_JSON,
   CSV_TO_JSON_GUIDE,

@@ -106,3 +106,65 @@ test.describe('homepage shell', () => {
     await expect(page.locator('#fv-shell a[href^="/"]')).not.toHaveCount(0);
   });
 });
+
+/**
+ * The home page as an ad-network reviewer and a rendering crawler see it.
+ *
+ * AdSense declined the site for "low value content". The written material was
+ * never the problem — forty-five pages of it exist — but the home page was a
+ * drop target linking to six of them in eleven-pixel grey, and that is the page
+ * a reviewer lands on. What follows is the fix stated as a test, so a later
+ * tidy-up of the empty state cannot quietly restore the thing that was judged.
+ */
+test.describe('home page content', () => {
+  test('shows real content, not only a drop target', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(
+      page.getByRole('heading', { name: /a viewer, converter and validator/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /why it runs here instead of on a server/i }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^guides$/i })).toBeVisible();
+
+    // Measured through Playwright's own innerText rather than an expression in
+    // the page. `textContent` runs adjacent blocks together — "machineDrop in a
+    // JSON export" — so splitting it on whitespace under-counts by a factor of
+    // four, and in-page `innerText` reports only what has been laid out.
+    const words = (await page.locator('body').innerText()).trim().split(/\s+/).filter(Boolean);
+
+    expect(words.length, `the home page rendered ${words.length} words`).toBeGreaterThan(250);
+  });
+
+  test('links into the written guides from the home page', async ({ page }) => {
+    await page.goto('/');
+
+    const guideLinks = page.locator('a[href^="/blog"]');
+    expect(await guideLinks.count()).toBeGreaterThanOrEqual(4);
+
+    // The link has to actually go somewhere: this build has no catch-all
+    // rewrite, so a renamed page is a hard 404 on the site's busiest page.
+    await page.getByRole('link', { name: /yaml, from the syntax up/i }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/YAML/i);
+  });
+
+  /**
+   * The content is for the person still deciding, not the person working. If it
+   * survived a file being opened it would be clutter in the workspace, which is
+   * the trade this design exists to avoid.
+   */
+  test('gets out of the way once a file is open', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: /^guides$/i })).toBeVisible();
+
+    await page.setInputFiles('input[type="file"]', {
+      name: 'sample.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('{"a":1}'),
+    });
+
+    await expect(page.getByRole('tab', { name: /sample\.json/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^guides$/i })).toBeHidden();
+  });
+});

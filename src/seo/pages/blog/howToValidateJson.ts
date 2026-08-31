@@ -227,6 +227,7 @@ npx ajv-cli --spec=draft2020 validate -s schema.json -d data.json`,
     },
   ],
   related: [
+    { label: 'Writing a JSON Schema', path: '/blog/json-schema-guide' },
     { label: 'JSON explained', path: '/blog/json-tutorial' },
     { label: 'Validate JSON', path: '/json-validate' },
     { label: 'How to view a JSON file', path: '/blog/how-to-view-json-files' },

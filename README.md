@@ -290,7 +290,7 @@ enough for the round trip to pay for itself, so the UI keeps painting.
 ## Discoverability
 
 The app is a single page, which is the right shape for a tool and the wrong shape for
-something a search engine has to read. So the build also emits **42 static content pages** —
+something a search engine has to read. So the build also emits **45 static content pages** —
 one per format, per conversion pair, per named capability and per guide — as real HTML
 files with no JavaScript at all.
 

@@ -265,6 +265,7 @@ services:
   ],
   related: [
     { label: 'JSON explained', path: '/blog/json-tutorial' },
+    { label: 'YAML tutorial', path: '/blog/yaml-tutorial' },
     { label: 'Convert YAML to JSON', path: '/yaml-to-json' },
     { label: 'Convert JSON to YAML', path: '/json-to-yaml' },
     { label: 'YAML viewer', path: '/yaml-viewer' },

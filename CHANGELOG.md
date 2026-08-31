@@ -8,7 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added — Discoverability
 
-- **42 static content pages** generated at build time — one per format, one per *every* one
+- **45 static content pages** generated at build time — one per format, one per *every* one
   of the 20 conversion pairs the engine supports, one per named capability (validator,
   diff, graph, JSONPath, formatter, TypeScript generator, CSV charting), six long-form
   guides, plus a comparison, an about page and a privacy page. Real HTML with no
